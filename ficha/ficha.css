@@ -63,7 +63,7 @@ html[data-lc=escuro] .lc{--p:color-mix(in oklab,var(--f) 42%,#0c0a0b);--c:color-
 .lc-fio{display:flex;align-items:center;width:min(360px,80%);max-width:none!important;height:1px;margin:14px 0 13px;background:linear-gradient(90deg,#f4efe6cc,#f4efe622)}
 .lc-fio:before{content:"";width:9px;height:9px;transform:rotate(45deg);background:var(--claro);margin-left:72px;box-shadow:0 0 0 4px var(--f)}
 .lc-inicio .lc-faixa{min-height:min(72vh,620px);align-items:center}
-.lc-inicio .lc-tit h2{font-size:clamp(46px,6.6vw,88px);max-width:10.5em;text-wrap:wrap}
+.lc-inicio .lc-tit h2{font-size:clamp(46px,6.6vw,88px);max-width:7.6em;text-wrap:wrap}
 .lc-inicio .lc-tinta img{width:min(70%,1000px)}
 .lc-diz{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:20;max-width:92vw;padding:12px 18px;border-radius:3px;background:var(--f);color:var(--claro);box-shadow:0 0 0 1px #f4efe640,0 6px 24px #0006}
 .lc-corpo{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:40px;max-width:1284px;margin:0 auto;padding:16px clamp(16px,4vw,52px) 30px}
@@ -190,6 +190,61 @@ html[data-lc=escuro] .lc .lc-chip[aria-pressed=true]{background:var(--claro);bor
 .lc-previa{margin-top:24px;overflow:hidden}
 .lc-papel{width:210mm;transform-origin:0 0}
 html[data-lc=escuro] .lc-papel{color-scheme:light}
+/* passos em uma linha só; no celular, vira "3 de 11" com a lista dentro */
+.lc-rol{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
+.lc .lc-marco{display:none}
+.lc .lc-ajuda{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #f4efe655;border-radius:50%;background:none;color:var(--claro);font:700 21px/1 var(--tit)}
+.lc .lc-ajuda:hover{border-color:var(--claro)}
+/* bico de pena, com a cor da classe */
+.lc .lunPeca{display:block;overflow:visible}
+.lc .lunPeca .p{fill:#fffdf9}.lc .lunPeca .t{fill:color-mix(in srgb,var(--cor) 42%,#fff)}.lc .lunPeca .i{fill:color-mix(in srgb,var(--cor) 30%,#120f12)}
+html[data-lc=escuro] .lc-passo>:not(.lc-previa) .lunPeca .p{fill:#262229}html[data-lc=escuro] .lc-passo>:not(.lc-previa) .lunPeca .t{fill:color-mix(in srgb,var(--cor) 62%,#262229)}html[data-lc=escuro] .lc-passo>:not(.lc-previa) .lunPeca .i{fill:#efe8df}
+.lc-grade.jeitos{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:8px}
+.lc .lc-jeito{display:flex;align-items:center;gap:18px;min-height:96px;padding:12px 16px}
+.lc-jeito .lunPeca{flex:none;width:60px;height:60px}
+.lc-jeito b{font-size:21px}.lc-jeito small{font-size:15px}
+.lc-sem .lc-corpo{grid-template-columns:minmax(0,1fr)}.lc-sem .lc-resumo{display:none}
+.lc-grade.placas{grid-auto-flow:dense}
+/* a carta escolhida abre a explicação logo abaixo */
+.lc-explica{grid-column:1/-1;padding:18px 20px 20px;border:1px solid var(--r);background:var(--c);margin:0 0 8px}
+.lc-explica>:first-child{margin-top:0}.lc-explica h3{font-size:21px}
+.lc-explica>.lc-gaveta:last-child{border-bottom:0}
+.lc-medidas{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 26px}
+.lc-medida{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;font:600 18px/1.2 var(--tit)}
+.lc-medida i{display:flex;gap:6px}.lc-medida u{width:11px;height:11px;transform:rotate(45deg);border:1.5px solid var(--ac);text-decoration:none}.lc-medida u.on{background:var(--ac)}
+.lc-medida small{grid-column:1/-1;font:400 14.5px/1.4 "Noto Sans",sans-serif;color:var(--m)}
+.lc .lc-todos{display:flex;margin:18px auto}
+.lc-ganha{color:var(--t)!important}
+.lc-cartao[aria-pressed=true]:not(.placa) small{color:var(--t)}
+/* perícias em linhas que dizem para que servem */
+.lc-pericias{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;margin-bottom:10px}
+.lc .lc-pericia{display:grid;grid-template-columns:24px minmax(0,1fr) 46px;align-items:center;gap:12px;min-height:62px;width:auto;padding:8px 8px 8px 14px;border:1px solid var(--r);background:var(--c);text-align:left}
+.lc-pericia i{width:20px;height:20px;border:2px solid var(--m);display:grid;place-items:center}
+.lc-pericia[aria-pressed=true] i{background:var(--ac);border-color:var(--ac)}.lc-pericia[aria-pressed=true] i:before{content:"✓";font:700 14px/1 sans-serif;color:var(--p)}
+.lc .lc-pericia[aria-pressed=true]{border-color:var(--ac);background:var(--sel)}
+.lc .lc-pericia:not(:disabled):hover{border-color:var(--ac)}.lc-pericia:disabled{cursor:default}.lc-pericia:disabled[aria-pressed=false]{opacity:.6}
+.lc-pericia b{display:block;font:600 19px/1.15 var(--tit)}.lc-pericia small{display:block;font-size:14.5px;line-height:1.35;color:var(--m)}.lc-pericia u{text-decoration:none;color:var(--ac)}
+.lc-pericia em{font:700 23px/1 var(--tit);text-align:center}
+.lc-passo h3 .lc-conta{font:600 16px/1 var(--tit);white-space:nowrap}
+/* coisas com desenho: equipamento e boas-vindas */
+.lc-coisas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 30px;margin:8px 0 14px}
+.lc-coisa{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--r)}
+.lc-coisa>.lunPeca{flex:none;width:50px;height:50px}
+.lc-coisa b,.lc-coisa small{display:block}.lc-coisa b{font:600 20px/1.2 var(--tit)}.lc-coisa small{color:var(--m);font-size:15px;line-height:1.45}
+.lc-feitico{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}.lc-feitico>.lunPeca{width:38px;height:38px;margin-top:6px}
+.lc .lc-atrs:not(.mexe) .lc-atr{grid-template-columns:64px minmax(130px,200px) minmax(0,1fr)}
+/* palavra do livro: tocar explica */
+.lc .lc-palavra{display:inline;width:auto;min-height:0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:inherit;text-decoration:underline dotted var(--ac) 2px;text-underline-offset:3px;position:relative}
+.lc .lc-palavra:after{content:"";position:absolute;inset:-9px -3px}
+.lc .lc-palavra:hover{color:var(--ac)}
+.lc-termo{width:min(560px,100%);max-width:none;max-height:82vh;margin:auto;padding:24px 26px;border:0;border-top:5px solid var(--ac);background:var(--p);color:var(--t);overflow:auto}
+.lc-termo::backdrop{background:#0b090ebf}
+.lc-termo h3{margin:0 0 8px;font-size:26px}.lc-termo p{font-size:17.5px;line-height:1.5}.lc-termo .lc-linha{align-items:center;justify-content:flex-end;margin:18px 0 0}
+.lc-termo dl{margin:0}.lc-termo dt{font:600 19px/1.2 var(--tit)}.lc-termo dd{margin:2px 0 14px;color:var(--m)}
+.lc .lc-zoom{margin:12px auto 0;display:flex}.lc-previa.zoom{overflow-x:auto}
+.lc-faltam ul{margin:6px 0 0;padding-left:20px;font:400 15px/1.45 "Noto Sans",sans-serif;list-style:disc}
+.lc :is(.placa,.lc-explica){scroll-margin-top:64px}
+.lc .lc-bt.forte:disabled{opacity:.6}
 @media(max-width:940px){
  .lc-corpo{grid-template-columns:minmax(0,1fr);gap:28px}
  .lc-resumo{position:static}
@@ -212,6 +267,33 @@ html[data-lc=escuro] .lc-papel{color-scheme:light}
  .lc-resumo>img{height:240px}
  .lc-pe{padding-inline:12px}.lc-mini b{margin-right:3px}
 }
+@media(max-width:700px){
+ .lc-passos{display:block;padding:0;overflow:visible}
+ .lc .lc-marco{position:relative;display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;padding:6px 18px 9px;color:var(--claro);font:600 18px/1 var(--tit)}
+ .lc .lc-marco span{color:var(--claro2);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+ .lc .lc-marco i{position:absolute;left:0;bottom:0;height:4px;display:block;background:var(--claro)}.lc .lc-marco i:before{content:none}
+ .lc-rol{display:none}.lc-rol.aberto{display:grid;grid-template-columns:1fr 1fr;position:absolute;left:0;right:0;top:100%;background:var(--f);padding:8px 8px 14px;box-shadow:0 16px 30px #0009}
+ .lc-corpo{padding-top:4px}
+ .lc-resumo{display:none}
+ .lc-faixa{padding:92px 18px 54px!important}
+ .lc-tinta img{height:min(47vw,210px)}
+ .lc-tit h2{font-size:36px}
+ .lc-inicio .lc-faixa{padding-top:min(58vw,280px)!important}
+ /* uma carta por linha: arte de um lado, o que ela é do outro */
+ .lc-grade.placas.fila{grid-template-columns:minmax(0,1fr)}
+ .lc .fila .placa{aspect-ratio:auto;min-height:132px;justify-content:center;padding:18px 26px 18px 44%;-webkit-mask-size:104% 116%;mask-size:104% 116%}
+ .fila .placa img{width:48%;height:100%;-webkit-mask:linear-gradient(90deg,#000 62%,#0000);mask:linear-gradient(90deg,#000 62%,#0000)}
+ .fila .placa .lunLua{left:8%;width:28%;top:18%}
+ .fila .placa b{font-size:23px}.fila .placa small{font-size:14.5px;margin-top:5px}
+ .lc .fila .placa[aria-pressed=true]:after{right:auto;left:7%;top:12%}
+ .lc-explica{padding:16px 14px}
+ .lc-grade.jeitos{grid-template-columns:minmax(0,1fr);gap:9px}.lc .lc-jeito{min-height:82px;gap:16px}.lc-jeito .lunPeca{width:52px;height:52px}
+ .lc-pericias,.lc-coisas{grid-template-columns:minmax(0,1fr)}
+ .lc .lc-atrs:not(.mexe) .lc-atr{grid-template-columns:60px minmax(0,1fr)}.lc .lc-atrs:not(.mexe) .lc-atr em{grid-row:span 2}.lc-atrs:not(.mexe) small{grid-column:2}.lc-atrs:not(.mexe) .lc-atr b{padding-top:9px;margin:0}
+ .lc-atr b i{display:inline;margin-left:5px}
+ .lc-termo{width:100%;margin:auto 0 0;max-height:80vh;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
+ .lc-pe .lc-bt{padding:8px 16px}.lc-pe .lc-bt.forte{flex:0 1 auto;min-width:46%}
+}
 @media(prefers-reduced-motion:reduce){.placa img{transition:none}}
 @media print{
  @page{size:A4;margin:0}
@@ -221,6 +303,7 @@ html[data-lc=escuro] .lc-papel{color-scheme:light}
  .lc-corpo{display:block;padding:0;max-width:none;margin:0}.lc-folha .lc-passo{max-width:none}
  .lc-previa{height:auto!important;margin:0;overflow:visible}.lc-papel{transform:none!important}
 }
+@media(min-width:701px) and (max-width:1420px){.lc-passos button{padding:4px 9px 4px 6px;gap:6px;font-size:16px}}
 /* Folha A4 de Lunária. Vale no site e dentro da Oficina de fichas. */
 article.lun{--ink:#1c1718;--text-ink:#1c1718;--heading-ink:#1c1718;--number-ink:#1c1718;--muted:#5b5350;--rule:#cfc6bb;--fundo:color-mix(in srgb,var(--lun) 30%,#100e14);--claro:color-mix(in srgb,var(--lun) 45%,#fff);--leve:color-mix(in srgb,var(--lun) 7%,#fff);
  --body-font:"Noto Sans","Segoe UI",sans-serif;--heading-font:"Barlow Semi Condensed",Bahnschrift,sans-serif;--number-font:"Barlow Semi Condensed",Bahnschrift,sans-serif;
@@ -233,13 +316,12 @@ article.lun svg{display:block;flex:none}
 article.lun .lunMoldura{position:absolute;z-index:-1;inset:0;background:var(--lun);opacity:.62;-webkit-mask:var(--m-moldura) 0 0/100% 100% no-repeat;mask:var(--m-moldura) 0 0/100% 100% no-repeat;pointer-events:none}
 article.lun .lunFaixa{position:absolute;z-index:-1;left:0;right:0;top:0;height:26mm;background:var(--fundo);overflow:hidden;pointer-events:none;
  -webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 9.8mm) no-repeat,var(--m-borda) 0 100%/100% 10mm no-repeat;mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 9.8mm) no-repeat,var(--m-borda) 0 100%/100% 10mm no-repeat}
-article.lun.lunMesa .lunFaixa{height:70mm}
-article.lun.lunAbre .lunFaixa{height:40mm}
+article.lun.lunMesa .lunFaixa{height:64mm}
+article.lun.lunAbre .lunFaixa{height:47mm}
 article.lun .lunFaixa .lunArte{position:absolute;right:0;top:0;width:142mm;height:100%;object-fit:cover;-webkit-mask:var(--m-desfaz) 0 0/100% 100% no-repeat;mask:var(--m-desfaz) 0 0/100% 100% no-repeat}
-article.lun.lunMesa .lunFaixa .lunArte{height:52mm}
 article.lun header{position:static;display:block;height:auto;min-height:0;margin:0;padding:0;border:0;color:#f4efe6}
-article.lun.lunMesa header{min-height:43.5mm;padding-top:9mm}
-article.lun.lunAbre header{min-height:38mm;padding-top:9mm}
+article.lun.lunMesa header{min-height:53mm;padding-top:6mm}
+article.lun.lunAbre header{min-height:44mm;padding-top:6mm}
 article.lun header.lunCont{min-height:23mm;padding-top:6mm}
 article.lun header>div{max-width:104mm;min-width:0;overflow-wrap:anywhere}
 article.lun header :is(.tag,p){display:block;background:none}
@@ -264,12 +346,64 @@ article.lun footer{position:absolute;left:14mm;right:14mm;bottom:6.5mm;display:f
 article.lun footer span{display:flex;align-items:center;gap:1.6mm}
 article.lun footer b{font:600 9pt/1.2 var(--heading-font);color:var(--lun)}
 article.lun .lunLua{width:3.6mm;height:3.6mm;color:var(--lun)}
-article.lun .columns{display:grid;grid-template-columns:76mm 1fr;gap:9mm;margin-top:12mm}
-article.lun .ability{display:grid;grid-template-columns:14mm 1fr;gap:3mm;padding:0 0 2.3mm;border:0}
-article.lun .ability>div:last-child{border-bottom:.5pt solid var(--rule);padding-bottom:1.6mm}
-article.lun .score{align-self:start;text-align:center;background:var(--fundo);color:#f4efe6;height:13.4mm;padding:1.5mm 0 0;border:0}
-article.lun .score b{display:block;font:700 18pt/1 var(--number-font);color:#f4efe6}
-article.lun .score span{display:block;font:400 8pt/1.3 var(--body-font);color:var(--claro)}
+article.lun .columns{display:grid;grid-template-columns:70mm 1fr;gap:6mm;margin-top:0}
+article.lun .columns>section:first-child{padding-top:9mm}
+article.lun .columns>section{min-width:0}
+article.lun .ability{position:relative;display:grid;grid-template-columns:17.5mm 1fr;gap:3mm;padding:0 0 2.6mm;border:0;min-height:20.500mm}
+article.lun .ability>div:last-child{border:0;padding:1.2mm 0 0}
+article.lun .score{position:relative;align-self:start;height:17.5mm;padding:4.4mm 0 0;border:0;background:none;text-align:center}
+article.lun .score .lunPeca{position:absolute;left:0;top:0;width:17.5mm;height:17.5mm}
+article.lun .score :is(b,span){position:relative}
+article.lun .score b{display:block;font:700 17pt/1 var(--number-font);color:var(--number-ink)}
+article.lun .score span{display:block;font:600 8pt/1.1 var(--body-font);color:var(--lun)}
+article.lun .lunElos{position:absolute;left:0;top:0;width:17.5mm;height:0}
+article.lun .lunElos i{position:absolute;left:5.9mm}
+article.lun .lunElos svg{width:5.7mm;height:5.7mm}
+/* desenhos */
+article.lun .lunPeca{overflow:visible;--tinta:color-mix(in srgb,var(--lun) 30%,#120f12)}
+article.lun .lunPeca .p{fill:#fffdf9}
+article.lun .lunPeca .t{fill:color-mix(in srgb,var(--lun) 42%,#fff)}
+article.lun .lunPeca .i{fill:var(--tinta)}
+article.lun .lunPeca.mini{display:inline-block;width:4mm;height:4mm;margin-right:1.4mm;vertical-align:middle}
+article.lun .lunLetreiro{position:relative;width:142mm;height:32.2mm;margin:1mm 0 0 -10mm}
+article.lun .lunLetreiro .lunPeca{position:absolute;inset:0;width:100%;height:100%}
+article.lun .lunLetreiro h1{position:absolute;left:21mm;width:74mm;top:15mm;transform:translateY(-50%);margin:0;text-align:center;font-size:32pt;color:var(--ink)}
+article.lun .lunLetreiro.menor{width:123mm;height:27.9mm}
+article.lun .lunLetreiro.menor h1{left:18mm;width:65mm;top:12.8mm;font-size:28pt}
+article.lun .lunFigura{position:relative;height:84mm;margin-top:-2mm}
+article.lun .lunVida{position:absolute;left:1mm;top:4mm;width:104mm;height:78mm}
+article.lun .lunVida.menor{left:6.5mm;top:8mm;width:93mm;height:69.7mm}
+article.lun .lunPv{position:absolute;left:31mm;top:28.500mm;width:44mm;display:grid;grid-template-columns:1fr 1fr;gap:1.4mm 4mm;text-align:center}
+article.lun .lunPv>div:first-child{grid-column:1/-1;padding:0 3mm}
+article.lun .lunPv strong{display:block;font:700 17pt/1.1 var(--number-font);min-height:6.8mm;border-bottom:.7pt solid var(--lun);color:var(--number-ink)}
+article.lun .lunPv>div:first-child strong{font-size:25pt;min-height:10.500mm}
+article.lun .lunNum{position:absolute;width:20mm;text-align:center}
+article.lun .lunNum .lunPeca{position:absolute;left:50%;top:0;width:15mm;height:15mm;margin-left:-7.5mm}
+article.lun .lunNum strong{position:relative;display:block;font:700 17pt/1 var(--number-font);color:var(--number-ink)}
+article.lun .nPer small{margin:0 -3mm}
+article.lun .lunNum small{position:relative;display:block;font-size:7.2pt;line-height:1.15;color:var(--ink)}
+article.lun .lunNum:not(.nCa) .lunPeca{width:8.5mm;height:8.5mm;margin-left:-4.25mm}
+article.lun .lunNum:not(.nCa) strong{padding-top:9mm;font-size:16pt}
+article.lun .nCa .lunPeca{width:20mm;height:21.7mm;margin-left:-10mm}
+article.lun .nCa strong{padding-top:5.6mm;font-size:22pt;height:22.3mm}
+article.lun .nCa{left:-3mm;top:18mm}article.lun .nPb{left:-3mm;top:56mm}
+article.lun .nIni{right:-6mm;top:11mm}article.lun .nDes{right:-6mm;top:36mm}article.lun .nPer{right:-5mm;top:58mm}
+article.lun .lunCordao{margin-top:1.500mm}
+article.lun .lunCordao .flex{border-bottom:.4pt solid var(--rule);padding-bottom:.9mm;align-items:center}
+article.lun .lunAtaques td.lunIc{width:11mm;padding:.6mm 1mm .6mm 0}
+article.lun .lunIc .lunPeca{width:8.5mm;height:8.5mm}
+article.lun .block.lunMochila{position:relative;padding-left:24mm;min-height:26mm}
+article.lun .lunMochila>.lunPeca{position:absolute;left:0;top:0;width:21mm;height:25mm}
+article.lun .lunMesinha{height:26mm}article.lun .lunMesinha svg{width:38mm;height:25mm;margin:0 auto}
+article.lun .lunPoder.lunFeitico{position:relative;padding-left:8.500mm}
+article.lun .lunFeitico>.lunPeca{position:absolute;left:0;top:.2mm;width:6.500mm;height:6.5mm}
+article.lun .lunFeitico.lunSegue>.lunPeca{display:none}
+article.lun :is(.lunContrato,.lunEspelho){position:relative;min-height:68mm}
+article.lun :is(.lunContrato,.lunEspelho)>.lunPeca:first-child{position:absolute;left:0;top:0;width:100%;height:68mm}
+article.lun .lunContrato>div{position:relative;padding:9mm 15mm 0 17mm}
+article.lun .lunContrato .lunLacre{position:absolute;right:4mm;bottom:3mm;width:15mm;height:15mm}
+article.lun .lunEspelho>div{position:absolute;left:0;right:0;bottom:11mm;text-align:center}
+article.lun .lunQuem2{margin-top:3mm}
 article.lun :is(.attr,.skill,.flex){display:flex;align-items:baseline;justify-content:space-between}
 article.lun .attr{font:600 11.4pt/1.3 var(--heading-font);margin:0 0 .3mm}
 article.lun .attr b{font-weight:600}
@@ -302,12 +436,14 @@ article.lun .block{margin-top:3.2mm;padding:0;border:0}
 article.lun .block h2{margin-bottom:1.4mm}
 article.lun table{width:100%;border-collapse:collapse;text-align:left;margin:0;background:none}
 article.lun :is(td,th){padding:1mm 2mm 1mm 1.6mm;border:0;border-bottom:.5pt solid var(--rule);background:none;vertical-align:top}
-article.lun th{background:var(--fundo);color:#f4efe6;border:0;font:600 9pt/1.25 var(--heading-font)}
+article.lun th{background:none;color:var(--muted);border:0;border-bottom:.8pt solid var(--lun);font:600 8.6pt/1.2 var(--heading-font)}
 article.lun td{font-size:8.7pt}
-article.lun .lunAtaques td:first-child{font-weight:700}
-article.lun .lunAtaques td:nth-child(2){width:14mm}
-article.lun .lunAtaques td:nth-child(3){width:53mm}
-article.lun .lunAtaques td b{font:700 11.4pt/1.1 var(--number-font);color:var(--lun)}
+article.lun .lunAtaques td:nth-child(3){width:19mm;text-align:center}
+article.lun .lunAtaques th:nth-child(3){text-align:center}
+article.lun .lunAtaques td:nth-child(4){width:34mm}
+article.lun .lunAtaques td{vertical-align:middle;line-height:1.25}
+article.lun .lunAtaques td b{font:700 14pt/1.1 var(--number-font);color:var(--lun)}
+article.lun .lunAtaques td b:is(.lunArmaN,.lunDano){font:600 11.4pt/1.15 var(--heading-font);color:var(--ink)}
 article.lun small.lunProp{font-size:7.6pt}
 article.lun p+p{margin-top:.8mm}
 article.lun .lunMochila .packTitle{display:flex;align-items:baseline;gap:2mm}
@@ -343,9 +479,9 @@ article.lun .hint .lunMk:first-child{margin-left:0}
 article.lun .lunCusto{margin-top:11mm;text-align:center;font-size:8.2pt}
 article.lun .lunCusto b{color:var(--ink)}
 /* magias: os números ficam na faixa, junto do título */
-article.lun.lunMagias.lunAbre .lunFaixa{height:58mm}
-article.lun.lunMagias.lunAbre .lunFaixa .lunArte{height:35mm}
-article.lun.lunMagias.lunAbre header{min-height:30mm}
+article.lun.lunMagias.lunAbre .lunFaixa{height:68mm}
+article.lun.lunMagias.lunAbre .lunFaixa .lunArte{height:52mm}
+article.lun.lunMagias.lunAbre header{min-height:40mm}
 article.lun.lunMagias.lunAbre .stats+.two{margin-top:12mm}
 article.lun .stats .tick{border-color:#f4efe6;background:var(--fundo)}
 article.lun .quote{font:600 17pt/1.25 var(--heading-font);border:0;padding:0;margin:6mm 0 1mm;max-width:none;color:var(--lun)}
@@ -359,12 +495,10 @@ article.lun.lunSeca :is(.lunFaixa,.lunMoldura){display:none}
 article.lun.lunSeca{--claro:var(--lun)}
 article.lun.lunSeca :is(header,header h1,header p,header p.lunFrase,.stats,.stats strong,.stats small){color:var(--ink)}
 article.lun.lunSeca .stats{border-top:.8pt solid var(--lun);border-bottom:.8pt solid var(--lun)}
-article.lun.lunSeca .columns{margin-top:6mm}
 article.lun.lunSeca .stats .tick{border-color:var(--ink);background:#fff}
-article.lun.lunSeca .score{background:#fff;border:.8pt solid var(--lun)}
-article.lun.lunSeca .score b{color:var(--ink)}
+article.lun.lunSeca .lunPeca .p{fill:#fff}
+article.lun.lunSeca .lunPeca .t{fill:#fff}
 article.lun.lunSeca th{background:#fff;color:var(--lun);border-bottom:.8pt solid var(--lun)}
-article.lun.lunSeca .lunCaixa{background:#fff}
 @media print{article.lun{margin:0!important;box-shadow:none!important}article.lun,article.lun *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 article.lun h3:before,article.lun h3:after{content:none}
 /* no papel a faixa e a moldura saem prontas, numa imagem só, sem emendas */
@@ -374,3 +508,9 @@ article.lun h3:before,article.lun h3:after{content:none}
  article.lun .lunTem>.lunArte{display:none}
  article.lun .lunTem>.lunPronta{display:block;position:absolute;inset:0;width:100%;height:100%}
 }
+
+/* como jogar */
+article.lun .lunPasso{position:relative;padding-left:17mm;min-height:15mm;margin-bottom:5mm}
+article.lun .lunPasso>.lunPeca{position:absolute;left:0;top:0;width:13mm;height:13mm}
+article.lun .lunPasso h3{font-size:14pt;margin-bottom:1mm}
+article.lun .lunPasso :is(p,li){font-size:10pt;line-height:1.42}

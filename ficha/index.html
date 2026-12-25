@@ -4,26 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Criar ficha · Lunária</title>
-<meta name="description" content="Monte o seu herói de Lunária em oito passos e baixe a ficha em PDF.">
+<meta name="description" content="Monte o seu herói de Lunária sem ler o livro, uma pergunta por vez, e baixe a ficha em PDF.">
 <meta name="theme-color" content="#33181a">
 <link rel="icon" href="../marca/icone.svg">
 <script>
 /* mesmo tema claro ou escuro que o leitor escolheu no livro */
 try { const t = (JSON.parse(localStorage.getItem('lunaria-leitor')) || {}).tema; if (t === 'dark' || !t && matchMedia('(prefers-color-scheme:dark)').matches) document.documentElement.dataset.lc = 'escuro'; } catch (e) {}
 </script>
-<link rel="stylesheet" href="ficha.css?v=5f5c1c3c">
+<link rel="stylesheet" href="ficha.css?v=36768ce1">
 <style>body{margin:0;background:#faf8f4}html[data-lc=escuro] body{background:#121015;color:#ece6df}</style>
 </head>
 <body>
 <div id="criador"><p style="font:17px sans-serif;padding:40px;text-align:center">Abrindo o livro…</p></div>
 <noscript>Esta página precisa de JavaScript.</noscript>
-<script src="ficha.js?v=5f5c1c3c"></script>
+<script src="ficha.js?v=36768ce1"></script>
 <script>
 (async () => {
-  const alvo = document.getElementById('criador'), v = '?v=5f5c1c3c';
+  const alvo = document.getElementById('criador'), v = '?v=36768ce1';
   const json = u => fetch(u + v).then(r => { if (!r.ok) throw r.status; return r.json(); });
   try {
-    const [catalogo, artes] = await Promise.all([json('catalogo.json'), json('artes.json')]);
+    const [catalogo, artes, desenhos] = await Promise.all([json('catalogo.json'), json('artes.json'), json('desenhos.json')]);
+    window.LunDesenhos = desenhos;
     alvo.replaceChildren();
     const FONTES = ['400 1em "Noto Sans"', '700 1em "Noto Sans"', 'italic 1em "Noto Sans"', '700 1em "Barlow Semi Condensed"', '600 1em "Barlow Semi Condensed"'];
     const script = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u + v; s.onload = ok; s.onerror = no; document.head.append(s); });
