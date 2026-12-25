@@ -1,0 +1,1 @@
+O PDF usa pdf-lib (MIT, Andrew Dillon) e fontkit (MIT, Devon Govett).
