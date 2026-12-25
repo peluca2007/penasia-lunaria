@@ -67,7 +67,13 @@ async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
       }
     };
     const bordas = (el, cs) => {
-      const r = el.getBoundingClientRect();
+      const r = el.getBoundingClientRect(), raio = /%/.test(cs.borderTopLeftRadius) ? L(r.height) * parseFloat(cs.borderTopLeftRadius) / 100 : Q(cs.borderTopLeftRadius);
+      if (raio > 3 && Q(cs.borderTopWidth)) {
+        /* preço e etiqueta redondos */
+        const w = L(r.width), hh = L(r.height), q = Math.min(raio, hh / 2, w / 2), a = q * .5523;
+        page.drawSvgPath(`M${q} 0H${w - q}C${w - q + a} 0 ${w} ${q - a} ${w} ${q}V${hh - q}C${w} ${hh - q + a} ${w - q + a} ${hh} ${w - q} ${hh}H${q}C${q - a} ${hh} 0 ${hh - q + a} 0 ${hh - q}V${q}C0 ${q - a} ${q - a} 0 ${q} 0Z`, { x: X(r.left), y: Y(r.top), borderWidth: Q(cs.borderTopWidth), borderColor: cor(cs.borderTopColor).c, ...(cor(cs.backgroundColor) ? { color: cor(cs.backgroundColor).c } : {}) });
+        return;
+      }
       const bg = cor(cs.backgroundColor); if (bg && el !== art) caixa(r, bg);
       for (const [lado, x1, y1, x2, y2] of [['Top', r.left, r.top, r.right, r.top], ['Bottom', r.left, r.bottom, r.right, r.bottom], ['Left', r.left, r.top, r.left, r.bottom], ['Right', r.right, r.top, r.right, r.bottom]]) {
         const w = Q(cs['border' + lado + 'Width']); if (!w || cs['border' + lado + 'Style'] === 'none') continue;
@@ -87,8 +93,9 @@ async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
     };
     /* a faixa do alto e a moldura são pintura: viram uma imagem só, no tamanho de impressão */
     const pintura = async el => {
-      const { chave, tela } = await raiz.LunFolha.pinta(el), r = el.getBoundingClientRect();
-      if (!imgs.has(chave)) imgs.set(chave, await doc.embedJpg(tela.toDataURL('image/jpeg', .86)));
+      const q = await (el.matches('.lunImg') ? raiz.LunFolha.pintaImg(el) : raiz.LunFolha.pinta(el)); if (!q) return;
+      const { chave, tela, recorte } = q, r = el.getBoundingClientRect();
+      if (!imgs.has(chave)) imgs.set(chave, recorte ? await doc.embedPng(tela.toDataURL('image/png')) : await doc.embedJpg(tela.toDataURL('image/jpeg', .86)));
       page.drawImage(imgs.get(chave), { x: X(r.left), y: Y(r.bottom), width: L(r.width), height: L(r.height) });
     };
     const escreve = no => {
@@ -125,11 +132,11 @@ async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
     };
     const anda = async el => {
       const cs = getComputedStyle(el); if (cs.display === 'none') return;
-      if (el.matches('.lunFaixa,.lunMoldura')) return pintura(el);
+      if (el.matches('.lunFaixa,.lunMoldura,.lunImg')) return pintura(el);
       if (el.tagName === 'svg') return vetor(el);
       if (el.matches('.tick')) {
         const r = el.getBoundingClientRect(), b = form.createCheckBox('marca.' + ++campo), w = L(r.width);
-        page.drawCircle({ x: X(r.left) + w / 2, y: Y(r.top) - w / 2, size: w / 2 - .4, borderWidth: .85, borderColor: cor(cs.borderTopColor).c, color: cor(cs.backgroundColor)?.c || rgb(1, 1, 1) });
+        if (!el.matches('.nua')) page.drawCircle({ x: X(r.left) + w / 2, y: Y(r.top) - w / 2, size: w / 2 - .4, borderWidth: .85, borderColor: cor(cs.borderTopColor).c, color: cor(cs.backgroundColor)?.c || rgb(1, 1, 1) });
         b.addToPage(page, { x: X(r.left) + w * .16, y: Y(r.bottom) + w * .16, width: w * .68, height: w * .68, borderWidth: 0, backgroundColor: undefined, borderColor: undefined, textColor: cor(cs.borderTopColor).c });
         const cheio = cor(cs.borderTopColor).c, meio = w * .34, op = { x: meio, y: meio, xScale: meio * .92, yScale: meio * .92, borderWidth: 0 };
         b.updateAppearances(() => ({ normal: { on: drawEllipse({ ...op, color: cheio }), off: [] } }));
