@@ -366,3 +366,11 @@ article.lun.lunSeca .score b{color:var(--ink)}
 article.lun.lunSeca th{background:#fff;color:var(--lun);border-bottom:.8pt solid var(--lun)}
 article.lun.lunSeca .lunCaixa{background:#fff}
 @media print{article.lun{margin:0!important;box-shadow:none!important}article.lun,article.lun *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+article.lun h3:before,article.lun h3:after{content:none}
+/* no papel a faixa e a moldura saem prontas, numa imagem só, sem emendas */
+.lunPronta{display:none}
+@media print{
+ article.lun .lunTem{background:none;-webkit-mask:none;mask:none;opacity:1}
+ article.lun .lunTem>.lunArte{display:none}
+ article.lun .lunTem>.lunPronta{display:block;position:absolute;inset:0;width:100%;height:100%}
+}

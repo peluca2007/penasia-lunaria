@@ -480,8 +480,10 @@ function desenhar(R, h, destino, op = {}) {
   const foto = h.foto === 'nenhuma' ? null : h.foto?.startsWith?.('data:') ? { u: h.foto, p: '50% 25%' } : A[h.foto] || A[h.classe + '/' + h.sub] || A[h.classe] || A['povo/' + h.povo];
   const fotoClasse = foto && (A[h.classe] || foto);
   const url = k => A[k] ? 'url(' + A[k].u + ')' : 'none';
-  const pecas = '--lun:' + cor + ';--wine:' + cor + ';--m-borda:' + url('_borda') + ';--m-desfaz:' + url('_desfaz') + ';--m-moldura:' + url('_moldura-' + (MOTIVO[h.classe] || 'geometria'));
-  const faixa = f => '<div class="lunMoldura" aria-hidden="true"></div><div class="lunFaixa' + (f ? ' artwork' : '') + '">' + (f ? '<img class="lunArte" alt="" src="' + f.u + '" style="object-position:' + f.p + '">' : '') + '</div>';
+  const mascaras = '--m-borda:' + url('_borda') + ';--m-desfaz:' + url('_desfaz') + ';--m-moldura:' + url('_moldura-' + (MOTIVO[h.classe] || 'geometria'));
+  /* na oficina as máscaras ficam num estilo só, para a ficha salva não repetir em cada folha */
+  const pecas = '--lun:' + cor + ';--wine:' + cor + (op.oficina ? '' : ';' + mascaras);
+  const faixa = f => '<div class="lunMoldura" aria-hidden="true"></div><div class="lunFaixa' + (f && !op.oficina ? ' artwork' : '') + '">' + (f ? '<img class="lunArte" alt="" src="' + f.u + '" style="object-position:' + f.p + '">' : '') + '</div>';
   const subNome = r.sub?.nome || '';
 
   const pagina = (tipo, rotulo, cab) => {
@@ -696,13 +698,53 @@ function desenhar(R, h, destino, op = {}) {
   }
 
   folhas.forEach((f, i) => { f.querySelector('footer b').textContent = f.dataset.nome + P + String(i + 1).padStart(2, '0'); });
-  return { r, folhas };
+  return { mascaras, r, folhas };
 }
 function pautar(x, n) {
   x.style.setProperty('--pautas', Array.from({ length: n - 1 }, (_, i) => '0 ' + 7 * (i + 1) + 'mm #b8b2a8').join(',') || 'none');
   x.style.minHeight = 7 * n + 'mm'; x.dataset.pautas = n;
 }
-raiz.LunFolha = { desenhar, artes, CORES, LUA };
+/* Junta faixa ou moldura numa tela só, no tamanho de impressão. O PDF e a impressora usam essa imagem. */
+const telas = new Map();
+const abre = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
+const nova = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const rgb = s => { const m = s.match(/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)/); return m ? 'rgb(' + m.slice(1).map(v => Math.round(v * 255)) + ')' : s; };
+async function pinta(el) {
+  const cs = getComputedStyle(el), im = el.querySelector('.lunArte'), mold = el.matches('.lunMoldura'), lw = el.offsetWidth, lh = el.offsetHeight;
+  const valor = v => cs.getPropertyValue(v).match(/url\(["']?(.*?)["']?\)/)?.[1];
+  const fundo = rgb(cs.getPropertyValue(mold ? '--lun' : 'background-color')), corte = valor(mold ? '--m-moldura' : '--m-borda');
+  const chave = [mold, fundo, lw, lh, im?.offsetHeight, im?.style.objectPosition, im?.src, corte].join('|');
+  if (telas.has(chave)) return { chave, tela: telas.get(chave) };
+  const w = mold ? 1100 : 1654, h = Math.round(w * lh / lw), e = w / lw, c = nova(w, h), g = c.getContext('2d');
+  g.fillStyle = fundo; g.fillRect(0, 0, w, h);
+  if (im) await im.decode().catch(() => {});
+  if (im?.naturalWidth) {
+    const iw = Math.round(im.offsetWidth * e), ih = Math.round(im.offsetHeight * e), a = nova(iw, ih), ga = a.getContext('2d');
+    const z = Math.max(iw / im.naturalWidth, ih / im.naturalHeight), [px, py] = im.style.objectPosition.split(' ').map(v => parseFloat(v) / 100);
+    ga.drawImage(im, (iw - im.naturalWidth * z) * px, (ih - im.naturalHeight * z) * py, im.naturalWidth * z, im.naturalHeight * z);
+    const d = valor('--m-desfaz'); if (d) { ga.globalCompositeOperation = 'destination-in'; ga.drawImage(await abre(d), 0, 0, iw, ih); }
+    g.drawImage(a, w - iw, 0);
+  }
+  const m = corte && await abre(corte), f = nova(w, h), gf = f.getContext('2d');
+  if (m && mold) gf.drawImage(m, 0, 0, w, h);
+  else { const b = m ? Math.round(10 / 210 * w) : 0; gf.fillRect(0, 0, w, h - b + 1); if (m) gf.drawImage(m, 0, h - b, w, b); }
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(f, 0, 0);
+  const o = nova(w, h), go = o.getContext('2d'); go.fillStyle = '#fff'; go.fillRect(0, 0, w, h); go.globalAlpha = mold ? .62 : 1; go.drawImage(c, 0, 0);
+  if (telas.size > 24) telas.clear();
+  telas.set(chave, o); return { chave, tela: o };
+}
+/* Deixa as folhas prontas para a impressora do navegador. */
+async function prontas(folhas) {
+  for (const el of [...folhas].flatMap(f => [...f.querySelectorAll('.lunFaixa,.lunMoldura')])) {
+    if (!el.offsetWidth) continue;
+    const { tela } = await pinta(el);
+    let i = el.querySelector('.lunPronta');
+    if (!i) { i = document.createElement('img'); i.className = 'lunPronta'; i.alt = ''; el.append(i); }
+    i.src = tela.toDataURL('image/jpeg', .84); await i.decode().catch(() => {}); el.classList.add('lunTem');
+  }
+}
+
+raiz.LunFolha = { pinta, prontas, desenhar, artes, CORES, LUA };
 })(window);
 
 /* Criador de ficha de Lunária: os oito passos do livro, com os números ao vivo. */
@@ -1031,9 +1073,13 @@ function montar(alvo, op) {
     apagar: v => { if (apagar === v) { loja.lista = loja.lista.filter(x => x.id !== v); apagar = false; localStorage.setItem(CHAVE, JSON.stringify(loja)); } else apagar = v; },
     abrirArq: () => { $('.lc-arq').click(); return 'nada'; },
     salvar: () => { baixa(new Blob([JSON.stringify({ lunaria: 'ficha', ...h }, null, 1)], { type: 'application/json' }), arquivo() + '.lunaria.json'); return 'nada'; },
-    pdf: () => { fazPdf(); return 'nada'; }, imprimir: () => { document.documentElement.classList.add('lc-imprime'); raiz.print(); document.documentElement.classList.remove('lc-imprime'); return 'nada'; },
+    pdf: () => { fazPdf(); return 'nada'; }, imprimir: () => { imprime(); return 'nada'; },
     levar: () => { op.levar(R, copia(h)); return 'nada'; }, fechar: () => { op.fechar(); return 'nada'; },
   };
+  async function imprime() {
+    await raiz.LunFolha.prontas(folhas); const d = document.documentElement.classList;
+    d.add('lc-imprime'); raiz.print(); d.remove('lc-imprime');
+  }
   async function fazPdf() {
     const bts = alvo.querySelectorAll('[data-a=pdf]'); bts.forEach(b => { b.disabled = true; b.textContent = 'Fazendo o PDF…'; });
     try {

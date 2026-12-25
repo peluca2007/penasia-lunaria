@@ -86,29 +86,9 @@ async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
       }
     };
     /* a faixa do alto e a moldura são pintura: viram uma imagem só, no tamanho de impressão */
-    const abre = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
-    const mascara = async (cs, v) => { const m = cs.getPropertyValue(v).match(/url\(["']?(.*?)["']?\)/); return m ? abre(m[1]) : null; };
-    const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-    const rgbCss = s => { const { red, green, blue } = cor(s).c; return 'rgb(' + [red, green, blue].map(v => Math.round(v * 255)) + ')'; };
     const pintura = async el => {
-      const cs = getComputedStyle(el), r = el.getBoundingClientRect(), im = el.querySelector('img'), chave = [el.className, cs.backgroundColor, Math.round(r.height / k), im?.src].join('|');
-      if (!imgs.has(chave)) {
-        const mold = el.matches('.lunMoldura'), w = mold ? 1100 : 1654, h = Math.round(w * r.height / r.width), e = w / (r.width / k), c = tela(w, h), g = c.getContext('2d');
-        g.fillStyle = rgbCss(cs.backgroundColor); g.fillRect(0, 0, w, h);
-        if (im?.naturalWidth) {
-          const q = im.getBoundingClientRect(), iw = Math.round(q.width / k * e), ih = Math.round(q.height / k * e), a = tela(iw, ih), ga = a.getContext('2d');
-          const z = Math.max(iw / im.naturalWidth, ih / im.naturalHeight), [px, py] = getComputedStyle(im).objectPosition.split(' ').map(v => parseFloat(v) / 100);
-          ga.drawImage(im, (iw - im.naturalWidth * z) * px, (ih - im.naturalHeight * z) * py, im.naturalWidth * z, im.naturalHeight * z);
-          const d = await mascara(cs, '--m-desfaz'); if (d) { ga.globalCompositeOperation = 'destination-in'; ga.drawImage(d, 0, 0, iw, ih); }
-          g.drawImage(a, w - iw, 0);
-        }
-        const m = await mascara(cs, mold ? '--m-moldura' : '--m-borda'), f = tela(w, h), gf = f.getContext('2d');
-        if (m && mold) gf.drawImage(m, 0, 0, w, h);
-        else { const b = m ? Math.round(10 / 210 * w) : 0; gf.fillRect(0, 0, w, h - b + 1); if (m) gf.drawImage(m, 0, h - b, w, b); }
-        g.globalCompositeOperation = 'destination-in'; g.drawImage(f, 0, 0);
-        const o = tela(w, h), go = o.getContext('2d'); go.fillStyle = '#fff'; go.fillRect(0, 0, w, h); go.globalAlpha = +cs.opacity; go.drawImage(c, 0, 0);
-        imgs.set(chave, await doc.embedJpg(o.toDataURL('image/jpeg', .86)));
-      }
+      const { chave, tela } = await raiz.LunFolha.pinta(el), r = el.getBoundingClientRect();
+      if (!imgs.has(chave)) imgs.set(chave, await doc.embedJpg(tela.toDataURL('image/jpeg', .86)));
       page.drawImage(imgs.get(chave), { x: X(r.left), y: Y(r.bottom), width: L(r.width), height: L(r.height) });
     };
     const escreve = no => {
