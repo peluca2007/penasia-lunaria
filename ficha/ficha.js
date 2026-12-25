@@ -113,7 +113,7 @@ function criar(C) {
   const predLista = h => {
     const c = cls[h.classe]; if (!c) return [];
     if (h.classe === 'andarilho-do-vazio') { const a = sub(h)?.ancora; return a ? [a] : []; }
-    const l = ATR.filter(a => c.pred.includes(NOME[a]));
+    const l = ATR.filter(a => c.pred.includes(NOME[a])).sort((a, b) => c.pred.indexOf(NOME[a]) - c.pred.indexOf(NOME[b]));
     return l.length ? l : ATR;
   };
   const limites = n => { const e = n >= 23 ? 22 : n >= 21 ? 20 : n >= 17 ? 18 : n >= 13 ? 16 : 14; return [e, e + 2]; };
@@ -408,6 +408,8 @@ function criar(C) {
     r.ouroMax = 35;
     /* a coluna do antecedente mistura ferramenta e idioma */
     const fa = r.ante?.fer || '', eFer = /^(Ferramentas|Kit|Instrumento)/.test(fa);
+    r.usa = c ? { armaduras: [c.armaduras.toLowerCase(), S.media && 'médias', S.pesada && 'pesadas', S.escudo && 'escudos'].filter(Boolean).join(', '),
+      armas: [c.armas.toLowerCase(), S.marcial && 'marciais', ...(S.armas || []).map(x => x.toLowerCase())].filter(Boolean).join(', ') } : null;
     r.idiomas = [h.idiomas || (p ? p.idi : 'Comum'), eFer ? '' : fa.toLowerCase().startsWith('idioma') ? 'mais um à sua escolha' : fa].filter(Boolean).join(', ');
     r.ferramentas = [eFer ? fa : '', c?.ferramentas, h.ferramentas || POVO_FER[h.povo]].filter(Boolean).join('; ');
     conferir(h, r);
@@ -544,7 +546,7 @@ function desenhar(R, h, destino, op = {}) {
   if (k < at.length) sobra.push(['Ataques', atq(at.slice(k)).replace('class="block"', 'class="lunBloco"')]);
   const mais = [];
   const fer = r.ferramentas;
-  mais.push('<div class="block lunSabe"><h2>O que sabe</h2><p><b>Idiomas</b> · ' + esc(r.idiomas || 'Comum') + '.</p>' + (c ? '<p><b>Usa</b> · Armaduras: ' + esc(c.armaduras.toLowerCase()) + '. Armas: ' + esc(c.armas.toLowerCase()) + '.</p>' : '') + (fer ? '<p><b>Ferramentas</b> · ' + esc(fer) + '.</p>' : '') + '</div>');
+  mais.push('<div class="block lunSabe"><h2>O que sabe</h2><p><b>Idiomas</b> · ' + esc(r.idiomas || 'Comum') + '.</p>' + (c ? '<p><b>Usa</b> · Armaduras: ' + esc(r.usa.armaduras) + '. Armas: ' + esc(r.usa.armas) + '.</p>' : '') + (fer ? '<p><b>Ferramentas</b> · ' + esc(fer) + '.</p>' : '') + '</div>');
   if (r.fraquezas.length) mais.unshift('<div class="block"><h2>Fraquezas</h2>' + r.fraquezas.map(f => '<p><b>' + f.nome + '</b> · ' + esc(f.t) + '</p>').join('') + '</div>');
   for (const b of mais) { const x = el(b); moch.before(x); if (!cabe()) { x.remove(); sobra.push(['', b.replace('class="block', 'class="lunBloco')]); } }
   /* o que sobra de altura vira linha de anotação */
@@ -731,7 +733,7 @@ function montar(alvo, op) {
   const abrir = (x, p = 0) => { h = normal(x); h.id ||= id(); passo = p; folhas = null; gravar(); tela(); raiz.scrollTo?.(0, 0); };
 
   alvo.classList.add('lc');
-  alvo.innerHTML = '<div class="lc-topo"><div class="lc-marca"><b>Criar ficha</b><span>Lunária</span></div><div class="lc-herois"></div></div><nav class="lc-passos" aria-label="Passos"></nav><p class="lc-diz" role="status" hidden></p><div class="lc-corpo"><section class="lc-passo" tabindex="-1"></section><aside class="lc-resumo" aria-label="Resumo do herói"></aside></div><div class="lc-pe"></div><input class="lc-arq" type="file" accept=".json,application/json" hidden><input class="lc-img" type="file" accept="image/*" hidden>';
+  alvo.innerHTML = '<div class="lc-topo"><div class="lc-marca"><b>Criar ficha</b><span>Lunária</span></div><div class="lc-herois"></div></div><div class="lc-passos" role="navigation" aria-label="Passos"></div><p class="lc-diz" role="status" hidden></p><div class="lc-corpo"><section class="lc-passo" tabindex="-1"></section><div class="lc-resumo" role="complementary" aria-label="Resumo do herói"></div></div><div class="lc-pe"></div><input class="lc-arq" type="file" accept=".json,application/json" hidden><input class="lc-img" type="file" accept="image/*" hidden>';
   const $ = s => alvo.querySelector(s);
   const caixa = $('.lc-passo');
   let tDiz; const diz = t => { const d = $('.lc-diz'); d.textContent = t; d.hidden = !t; clearTimeout(tDiz); if (t) tDiz = setTimeout(() => { d.hidden = true; }, 6000); };
