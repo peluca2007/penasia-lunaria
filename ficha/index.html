@@ -5,31 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Criar ficha · Lunária</title>
 <meta name="description" content="Monte o seu herói de Lunária em oito passos e baixe a ficha em PDF.">
-<meta name="theme-color" content="#33100f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2333100f'/%3E%3Cpath d='M20 6a10 10 0 1 0 0 20 12 12 0 0 1 0-20Z' fill='%23e9c9a8'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#33181a">
+<link rel="icon" href="../marca/icone.svg">
 <script>
 /* mesmo tema claro ou escuro que o leitor escolheu no livro */
 try { const t = (JSON.parse(localStorage.getItem('lunaria-leitor')) || {}).tema; if (t === 'dark' || !t && matchMedia('(prefers-color-scheme:dark)').matches) document.documentElement.dataset.lc = 'escuro'; } catch (e) {}
 </script>
-<link rel="stylesheet" href="ficha.css?v=6de06382">
+<link rel="stylesheet" href="ficha.css?v=ee4a70c6">
+<style>body{margin:0;background:#faf8f4}html[data-lc=escuro] body{background:#121015;color:#ece6df}</style>
 </head>
-<body style="margin:0">
+<body>
 <div id="criador"><p style="font:17px sans-serif;padding:40px;text-align:center">Abrindo o livro…</p></div>
 <noscript>Esta página precisa de JavaScript.</noscript>
-<script src="ficha.js?v=6de06382"></script>
+<script src="ficha.js?v=ee4a70c6"></script>
 <script>
 (async () => {
-  const alvo = document.getElementById('criador'), v = '?v=6de06382';
+  const alvo = document.getElementById('criador'), v = '?v=ee4a70c6';
   const json = u => fetch(u + v).then(r => { if (!r.ok) throw r.status; return r.json(); });
   try {
     const [catalogo, artes] = await Promise.all([json('catalogo.json'), json('artes.json')]);
     alvo.replaceChildren();
-    const FONTES = ['400 1em Barlow', '600 1em Barlow', 'italic 1em Barlow', '700 1em "Barlow Semi Condensed"', '600 1em "Barlow Semi Condensed"'];
+    const FONTES = ['400 1em "Noto Sans"', '700 1em "Noto Sans"', 'italic 1em "Noto Sans"', '700 1em "Barlow Semi Condensed"', '600 1em "Barlow Semi Condensed"'];
     const script = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u + v; s.onload = ok; s.onerror = no; document.head.append(s); });
     let libs;
-    LunCriador.montar(alvo, { catalogo, artes, site: '../', fontes: () => Promise.all(FONTES.map(f => document.fonts.load(f))),
+    LunCriador.montar(alvo, { catalogo, artes: LunFolha.artes(artes, 'arte/'), site: '../', fontes: () => Promise.all(FONTES.map(f => document.fonts.load(f))),
       pdf: () => libs ||= (async () => {
-        const nomes = { texto: 'Barlow-Regular', forte: 'Barlow-SemiBold', italico: 'Barlow-Italic', titulo: 'BarlowSemiCondensed-Bold', tituloMeio: 'BarlowSemiCondensed-SemiBold' };
+        const nomes = { texto: 'noto-400', forte: 'noto-700', italico: 'noto-400i', titulo: 'barlow-700', tituloMeio: 'barlow-600' };
         const [, ...b] = await Promise.all([script('pdf.js'), ...Object.values(nomes).map(n => fetch('fontes/' + n + '.ttf').then(r => r.arrayBuffer()))]);
         return { PDFLib, fontkit, fontes: Object.fromEntries(Object.keys(nomes).map((k, i) => [k, b[i]])) };
       })().catch(e => { libs = null; throw e; }) });

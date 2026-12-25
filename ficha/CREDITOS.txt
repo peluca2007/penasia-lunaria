@@ -1,1 +1,1 @@
-O PDF usa pdf-lib (MIT, Andrew Dillon) e fontkit (MIT, Devon Govett).
+Fontes Noto Sans e Barlow, licença SIL OFL 1.1 (fontes/OFL.txt). PDF feito com pdf-lib e fontkit, licença MIT.

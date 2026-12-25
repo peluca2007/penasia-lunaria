@@ -22,7 +22,7 @@
 'use strict';
 const PT = 72 / 96;
 async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
-  const { PDFDocument, rgb, pushGraphicsState, popGraphicsState, moveTo, appendBezierCurve, closePath, clip, endPath, setCharacterSpacing, drawEllipse, TextAlignment } = PDFLib;
+  const { PDFDocument, rgb, pushGraphicsState, popGraphicsState, setCharacterSpacing, drawEllipse, TextAlignment } = PDFLib;
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   doc.setTitle(titulo); doc.setCreator('Lunária'); doc.setProducer('Lunária'); doc.setLanguage('pt-BR');
@@ -32,7 +32,7 @@ async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
   let campo = 0;
   const cor = s => { const m = s.match(/[\d.]+/g); if (!m) return null; let [r, g, b, a = 1] = m.map(Number); if (/color\(srgb/.test(s)) { r *= 255; g *= 255; b *= 255; } return a ? { c: rgb(r / 255, g / 255, b / 255), a } : null; };
   const fonte = cs => {
-    const t = /Semi Condensed/.test(cs.fontFamily.split(',')[0]), w = +cs.fontWeight;
+    const t = /Condensed|Bahnschrift/.test(cs.fontFamily.split(',')[0]), w = +cs.fontWeight;
     if (t) return w >= 700 ? F.titulo : F.tituloMeio;
     return cs.fontStyle === 'italic' ? F.italico : w >= 600 ? F.forte : F.texto;
   };
@@ -46,6 +46,15 @@ async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
     const pseudo = (el, cs) => {
       const p = getComputedStyle(el, '::before'); if (p.content === 'none' || p.content === 'normal' || p.display === 'none') return;
       const r = el.getBoundingClientRect(), w = Q(p.width), h = Q(p.height);
+      if (el.tagName === 'H2') {
+        /* losango, nome e um fio que some */
+        const c = cor(p.backgroundColor).c, rg = document.createRange(); rg.selectNodeContents(el); const t = rg.getBoundingClientRect(), y = Y((r.top + r.bottom) / 2);
+        losango(X(r.left) + w * .7, y, w * .7, c);
+        const x0 = X(t.right) + w, x1 = X(r.right), q = 14; if (x1 - x0 < 12) return;
+        for (let i = 0; i < q; i++) page.drawLine({ start: { x: x0 + (x1 - x0) * i / q, y }, end: { x: x0 + (x1 - x0) * (i + 1) / q, y }, thickness: .85, color: c, opacity: 1 - (i + .5) / q });
+        return;
+      }
+      if (el.matches('.lunCaixa')) { const c = cor(p.backgroundColor).c; losango(X(r.left), Y(r.top), w * .7, c); losango(X(r.right), Y(r.bottom), w * .7, c); return; }
       if (el.matches('.ruled')) {
         const n = +el.dataset.pautas || 3, passo = 7 * 72 / 25.4;
         for (let i = 0; i < n; i++) page.drawLine({ start: { x: X(r.left), y: Y(r.top) - passo * (i + 1) + .5 }, end: { x: X(r.right), y: Y(r.top) - passo * (i + 1) + .5 }, thickness: .5, color: rgb(.72, .7, .66) });
@@ -67,7 +76,7 @@ async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
       }
     };
     const vetor = (svg) => {
-      const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, e = Math.min(L(r.width) / vb.width, L(r.height) / vb.height);
+      const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, e = svg.matches('.lunFio') ? L(r.width) / vb.width : Math.min(L(r.width) / vb.width, L(r.height) / vb.height);
       const x = X(r.left) + (L(r.width) - vb.width * e) / 2, y = Y(r.top) - (L(r.height) - vb.height * e) / 2;
       for (const f of svg.querySelectorAll('path,circle')) {
         const cs = getComputedStyle(f), fi = cs.fill !== 'none' && cor(cs.fill), st = cs.stroke !== 'none' && cor(cs.stroke), bw = parseFloat(cs.strokeWidth) || 1;
@@ -76,19 +85,31 @@ async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
         else page.drawSvgPath(f.getAttribute('d'), { x, y, scale: e, ...o, ...(st ? { borderWidth: bw } : {}) });
       }
     };
-    const foto = async im => {
-      const r = im.getBoundingClientRect(); if (!r.width || !im.naturalWidth) return;
-      if (!imgs.has(im.src)) {
-        const n = Math.min(im.naturalWidth, im.naturalHeight), t = Math.min(900, n), cv = document.createElement('canvas'); cv.width = cv.height = t;
-        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t, t);
-        g.drawImage(im, (im.naturalWidth - n) / 2, (im.naturalHeight - n) * .22, n, n, 0, 0, t, t);
-        imgs.set(im.src, await doc.embedJpg(cv.toDataURL('image/jpeg', .88)));
+    /* a faixa do alto e a moldura são pintura: viram uma imagem só, no tamanho de impressão */
+    const abre = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
+    const mascara = async (cs, v) => { const m = cs.getPropertyValue(v).match(/url\(["']?(.*?)["']?\)/); return m ? abre(m[1]) : null; };
+    const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const rgbCss = s => { const { red, green, blue } = cor(s).c; return 'rgb(' + [red, green, blue].map(v => Math.round(v * 255)) + ')'; };
+    const pintura = async el => {
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect(), im = el.querySelector('img'), chave = [el.className, cs.backgroundColor, Math.round(r.height / k), im?.src].join('|');
+      if (!imgs.has(chave)) {
+        const mold = el.matches('.lunMoldura'), w = mold ? 1100 : 1654, h = Math.round(w * r.height / r.width), e = w / (r.width / k), c = tela(w, h), g = c.getContext('2d');
+        g.fillStyle = rgbCss(cs.backgroundColor); g.fillRect(0, 0, w, h);
+        if (im?.naturalWidth) {
+          const q = im.getBoundingClientRect(), iw = Math.round(q.width / k * e), ih = Math.round(q.height / k * e), a = tela(iw, ih), ga = a.getContext('2d');
+          const z = Math.max(iw / im.naturalWidth, ih / im.naturalHeight), [px, py] = getComputedStyle(im).objectPosition.split(' ').map(v => parseFloat(v) / 100);
+          ga.drawImage(im, (iw - im.naturalWidth * z) * px, (ih - im.naturalHeight * z) * py, im.naturalWidth * z, im.naturalHeight * z);
+          const d = await mascara(cs, '--m-desfaz'); if (d) { ga.globalCompositeOperation = 'destination-in'; ga.drawImage(d, 0, 0, iw, ih); }
+          g.drawImage(a, w - iw, 0);
+        }
+        const m = await mascara(cs, mold ? '--m-moldura' : '--m-borda'), f = tela(w, h), gf = f.getContext('2d');
+        if (m && mold) gf.drawImage(m, 0, 0, w, h);
+        else { const b = m ? Math.round(10 / 210 * w) : 0; gf.fillRect(0, 0, w, h - b + 1); if (m) gf.drawImage(m, 0, h - b, w, b); }
+        g.globalCompositeOperation = 'destination-in'; g.drawImage(f, 0, 0);
+        const o = tela(w, h), go = o.getContext('2d'); go.fillStyle = '#fff'; go.fillRect(0, 0, w, h); go.globalAlpha = +cs.opacity; go.drawImage(c, 0, 0);
+        imgs.set(chave, await doc.embedJpg(o.toDataURL('image/jpeg', .86)));
       }
-      const x = X(r.left), y = Y(r.bottom), w = L(r.width), q = w / 2, c = .5523 * q;
-      page.pushOperators(pushGraphicsState(), moveTo(x + w, y + q), appendBezierCurve(x + w, y + q + c, x + q + c, y + w, x + q, y + w), appendBezierCurve(x + q - c, y + w, x, y + q + c, x, y + q),
-        appendBezierCurve(x, y + q - c, x + q - c, y, x + q, y), appendBezierCurve(x + q + c, y, x + w, y + q - c, x + w, y + q), closePath(), clip(), endPath());
-      page.drawImage(imgs.get(im.src), { x, y, width: w, height: w });
-      page.pushOperators(popGraphicsState());
+      page.drawImage(imgs.get(chave), { x: X(r.left), y: Y(r.bottom), width: L(r.width), height: L(r.height) });
     };
     const escreve = no => {
       const t = no.data; if (!t.trim()) return;
@@ -124,11 +145,11 @@ async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
     };
     const anda = async el => {
       const cs = getComputedStyle(el); if (cs.display === 'none') return;
-      if (el.tagName === 'IMG') return foto(el);
+      if (el.matches('.lunFaixa,.lunMoldura')) return pintura(el);
       if (el.tagName === 'svg') return vetor(el);
       if (el.matches('.tick')) {
         const r = el.getBoundingClientRect(), b = form.createCheckBox('marca.' + ++campo), w = L(r.width);
-        page.drawCircle({ x: X(r.left) + w / 2, y: Y(r.top) - w / 2, size: w / 2 - .4, borderWidth: .85, borderColor: cor(cs.borderTopColor).c, color: rgb(1, 1, 1) });
+        page.drawCircle({ x: X(r.left) + w / 2, y: Y(r.top) - w / 2, size: w / 2 - .4, borderWidth: .85, borderColor: cor(cs.borderTopColor).c, color: cor(cs.backgroundColor)?.c || rgb(1, 1, 1) });
         b.addToPage(page, { x: X(r.left) + w * .16, y: Y(r.bottom) + w * .16, width: w * .68, height: w * .68, borderWidth: 0, backgroundColor: undefined, borderColor: undefined, textColor: cor(cs.borderTopColor).c });
         const cheio = cor(cs.borderTopColor).c, meio = w * .34, op = { x: meio, y: meio, xScale: meio * .92, yScale: meio * .92, borderWidth: 0 };
         b.updateAppearances(() => ({ normal: { on: drawEllipse({ ...op, color: cheio }), off: [] } }));
