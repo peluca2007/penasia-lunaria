@@ -1032,7 +1032,7 @@ function guia(h, r) {
   const bonus = usa(/A[çc][ãa]o B[ôo]nus/), reacao = usa(/\bRea[çc][ãa]o\b/);
   const mais = n => !n ? 'não some nada' : (n < 0 ? 'tire ' : 'some ') + '<b>' + Math.abs(n) + '</b>';
   return [
-    { d: 's/estrela', t: 'Quando algo pode dar errado', h: '<p>Diga o que você quer fazer. O Mestre diz qual número da ficha usar. Role o dado de 20 lados (<b>1d20</b>) e some esse número. Igualou ou passou a dificuldade (<b>CD</b>)? Deu certo.</p><p>Exemplo com você: para ' + EXEMPLO[per.nome] + ', role 1d20 e ' + mais(per.b) + ' (' + esc(per.nome) + '). CD 8 é fácil, 11 é média, 14 é difícil.</p>' },
+    { d: 's/estrela', t: 'Quando algo pode dar errado', h: '<p>Diga o que você quer fazer. O Mestre diz qual número da ficha usar. Role o dado de 20 lados (<b>1d20</b>) e some esse número. Igualou ou passou a dificuldade (<b>CD</b>)? Deu certo.</p><p>Exemplo com você: para ' + EXEMPLO[per.nome] + ', role 1d20 e ' + mais(per.b) + ' (' + esc(per.nome) + ').</p>' },
     { d: 's/bota', t: 'No seu turno, na luta', h: '<ul><li><b>Movimento:</b> ande até ' + esc(String(r.desl)) + '.</li><li><b>1 Ação:</b> atacar' + (m ? ', conjurar' : '') + ', correr, se esconder ou ajudar alguém.</li><li><b>1 Ação Bônus:</b> só quando um poder' + (m ? ' ou magia' : '') + ' pedir.' + (bonus ? ' Leia ' + bonus + '.' : '') + '</li><li><b>1 Reação:</b> uma resposta rápida, até no turno dos outros.' + (reacao ? ' Leia ' + reacao + '.' : '') + '</li></ul>' },
     { d: armaDe(a.nome), t: 'Para atacar', h: '<p>Com ' + esc(a.nome.toLowerCase()) + ': role 1d20 e ' + mais(a.ataque) + '. Igualou ou passou a CA do inimigo? Acertou. Role <b>' + esc(a.dano) + '</b> de dano.</p><p>Tirou 20 no dado? Acerta, e é um golpe crítico: chame o Mestre. Tirou 1? Erra.</p>' },
     ...(m ? [{ d: 'magia/estrela', t: 'Para fazer magia', h: '<p><b>Truques</b> são de graça, use à vontade. ' + (m.pm ? 'As outras magias gastam <b>PM</b>, os Pontos de Magia. Você tem <b>' + m.pm + '</b>, e o custo está na folha de Magias. ' : m.espacos ? 'As outras magias gastam um <b>espaço</b>. Você tem <b>' + m.espacos + '</b>. ' : '') + '</p><p>Se a magia pede ataque, role 1d20 e ' + mais(m.ataque) + '. Se ela pede resistência, é o alvo que rola, contra a sua CD <b>' + m.cd + '</b>.</p>' + '<p>Magia com <b>concentração</b>: só uma por vez. Sofreu dano? Faça um teste de Constituição para não perder.</p>' }] : []),
@@ -1143,7 +1143,7 @@ const TERMOS = [
   ['PV', 'Pontos de Vida', 'Quanto você aguenta. O dano tira PV. Chegou a 0, você cai.', 'PV'],
   ['PV temporários', 'PV temporários', 'Vida de empréstimo. O dano gasta esses primeiro. Eles não se somam: fique com o maior valor.', 'PV temporári[oa]s'],
   ['CA', 'Classe de Armadura', 'O número que o inimigo precisa tirar no dado para acertar você. Quanto maior, melhor.', 'CA'],
-  ['CD', 'Classe de Dificuldade', 'O número que você precisa tirar para dar certo. 8 é fácil, 11 é médio, 14 é difícil.', 'CD'],
+  ['CD', 'Classe de Dificuldade', 'O número que você precisa tirar para dar certo. Quem decide é o Mestre.', 'CD'],
   ['PB', 'Bônus de Proficiência', 'O quanto você treinou. Soma no que o seu herói sabe fazer. Na ficha já está somado.', 'PB|Bônus de Proficiência|[Pp]roficiência'],
   ['PM', 'Pontos de Magia', 'O fôlego para fazer magia. Cada magia gasta alguns. Eles voltam no descanso longo.', 'PM'],
   ['d20', 'Dados', 'd20 é o dado de 20 lados, o mais usado. 1d8 é um dado de 8 lados, 2d6 são dois dados de 6. Não tem dados? Qualquer aplicativo de rolar dados serve.', '\\d*d(?:4|6|8|10|12|20)'],
