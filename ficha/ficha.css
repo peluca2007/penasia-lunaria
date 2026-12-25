@@ -514,3 +514,4 @@ article.lun .lunPasso{position:relative;padding-left:17mm;min-height:15mm;margin
 article.lun .lunPasso>.lunPeca{position:absolute;left:0;top:0;width:13mm;height:13mm}
 article.lun .lunPasso h3{font-size:14pt;margin-bottom:1mm}
 article.lun .lunPasso :is(p,li){font-size:10pt;line-height:1.42}
+article.lun .lunContrato>div>p:last-child{padding-right:8mm}
