@@ -104,7 +104,7 @@ article ul,article ol{padding-left:1.25em;margin:0 0 1em}article li{margin:.35em
 article figure{margin:1.6em auto;text-align:center}
 article figure img{display:block;margin:auto;max-width:100%;height:auto;border-radius:4px}
 article figure img{cursor:zoom-in}
-article .abre img{width:100%;max-width:560px}
+article .abre img{width:100%;max-width:480px}
 article .fig img{max-height:460px}
 article .fig,article .dia{background:#faf8f4;color:#1c1718;border-radius:6px;padding:10px;width:fit-content;max-width:100%}
 article figcaption,article .leg{font-size:.88em;color:var(--sub);text-align:center}
@@ -157,11 +157,62 @@ mark{background:light-dark(#ffdf8f,#7a5310);color:inherit;border-radius:2px}
 
 /* complementos do texto gerado */
 .sinal{color:#b5611c}
-h5,h6{font-size:1.05em;margin:1.3em 0 .3em}
 p.leg{text-align:center;margin-top:-.4em;opacity:.85}
 @media(max-width:600px){.empilha table,.empilha tbody{display:block;min-width:0!important}.empilha thead{display:none}.empilha tr{display:block;padding:10px 12px}
-.empilha td{display:flow-root;border:0;padding:3px 0 3px 7.2em}.empilha td::before{content:attr(data-l);float:left;width:6.8em;margin-left:-7.2em;font-weight:600;font-size:.86em;opacity:.7}
+.empilha td{display:flow-root;min-height:0;border:0;padding:3px 0 3px 7.2em}.empilha td::before{content:attr(data-l);float:left;width:6.8em;margin-left:-7.2em;font-weight:600;font-size:.86em;opacity:.7}
 .empilha td:first-child{padding-left:0;font-weight:700}.empilha td:first-child::before{content:none}}
+
+/* leitura */
+.selo{display:inline-block;background:var(--ac);color:var(--bg);font:600 .68em/1 var(--tit);padding:.35em .6em;border-radius:4px;vertical-align:.15em}
+.retrato{flex:0 0 130px!important}.retrato figure{margin:0;padding:6px}
+.linha>.retrato+div{flex:1 1 200px;align-self:center}
+.tab td .caixa{background:none;border:0;padding:0;margin:0}
+.tab td p+p{margin-top:.5em}
+.tab.mais{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),#0003);mask-image:linear-gradient(to right,#000 calc(100% - 44px),#0003)}
+.tab.fixa :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--bg)}.tab.fixa th:first-child{background:color-mix(in oklab,var(--cor) 45%,#1c1415)}
+article a.cond{color:inherit;text-decoration:underline dotted;text-decoration-color:var(--ac);text-decoration-thickness:2px}
+.pun{color:light-dark(#9b1c16,#f0a49b)}
+.atalhos,.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1.4em}
+.atalhos a,.chips a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;border:1px solid var(--fio);border-radius:8px;background:var(--alto);text-decoration:none;color:var(--ink)}
+.atalhos a:hover,.chips a:hover{border-color:var(--ac)}
+.chips strong{flex:1 0 100%}.chips em{font-style:normal}.chips small{color:var(--ac);font-weight:700}
+.lista{border-top:1px solid var(--fio)}.lista summary{cursor:pointer;min-height:48px;display:flex;align-items:center;list-style:none}.lista summary::-webkit-details-marker{display:none}
+.lista summary::after{content:"+";margin-left:auto;font:600 26px var(--tit);color:var(--ac);padding:0 8px}.lista[open] summary::after{content:"−"}.lista h4{margin:0}
+.circ{color:var(--ac)}
+#filtro{background:var(--alto);border-radius:8px;padding:14px;margin:1.6em 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:16px}
+#filtro input[type=search]{grid-column:1/-1}
+#filtro :is(input[type=search],select){width:100%;height:46px;font:16px "Noto Sans",sans-serif;padding:0 12px;border:1px solid var(--fio);border-radius:8px;background:var(--bg);color:var(--ink)}
+#filtro label{display:flex;align-items:center;gap:8px;min-height:44px}#filtro label input{width:22px;height:22px;accent-color:var(--ac)}
+#filtro p{grid-column:1/-1;margin:0;color:var(--sub);display:flex;justify-content:space-between;align-items:center}#filtro p button{border:1px solid var(--fio);border-radius:8px}
+.filtrando>:not(#filtro,.mg),.filtrando .fora{display:none}
+.filtrando .mg{border-bottom:1px solid var(--fio);padding-top:.2em}
+/* painéis */
+#painel{position:fixed;z-index:25;top:62px;right:8px;width:min(300px,calc(100vw - 16px));background:var(--bg);border:1px solid var(--fio);border-radius:10px;box-shadow:0 10px 34px #0005;padding:12px 14px}
+#painel p{margin:0 0 6px;color:var(--sub);font-size:15px}#painel div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:12px}#painel div:last-child{margin:0}
+#painel button{border:1px solid var(--fio);border-radius:8px;font:600 17px var(--tit)}#painel [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#bAa{font:600 19px var(--tit)}
+#espia{margin:auto auto 0;width:min(640px,100vw);max-height:min(70dvh,620px);border-radius:14px 14px 0 0;padding:18px 20px calc(18px + env(safe-area-inset-bottom));overflow-y:auto}
+@media(min-width:800px){#espia{margin:auto;border-radius:12px}}
+#espia h3{font-size:26px;margin:0 0 8px;color:var(--ac)}#espia p{margin:0 0 .8em}
+#espia .cx{display:flex;gap:10px;margin-top:14px}#espia .cx>*{flex:1;display:grid;place-items:center;min-height:46px;border:1px solid var(--fio);border-radius:8px;font:600 17px var(--tit);text-decoration:none;color:inherit}
+#espia .cx a{background:var(--ink);color:var(--bg)}
+#rodape{position:fixed;z-index:15;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;pointer-events:none}
+#rodape>*{pointer-events:auto;position:static;translate:none}
+.livre #rodape{bottom:calc(66px + env(safe-area-inset-bottom))}
+#guia{display:flex;align-items:center;min-height:44px;background:var(--ac);color:var(--bg);border-radius:24px;padding:0 20px;font:600 17px var(--tit);text-decoration:none;box-shadow:0 4px 16px #0006}
+/* início */
+#caps{display:block}#caps h3{font-size:24px;margin:34px 0 14px;padding-top:14px;border-top:1px solid var(--fio)}#caps h3:first-child{border:0;margin-top:0;padding:0}
+#caps .gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:24px 18px}
+#caps .gr.cl{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:18px 14px}
+#caps img{height:auto;aspect-ratio:1/1;object-position:50% 40%}
+#rapido{background:var(--alto);border-bottom:1px solid var(--fio)}#rapido .dentro{display:flex;flex-wrap:wrap;gap:10px;padding-block:16px}
+#rapido a{flex:1 1 150px;display:grid;place-items:center;min-height:50px;border-radius:8px;background:var(--bg);border:1px solid var(--fio);font:600 18px/1.15 var(--tit);text-align:center;color:inherit;text-decoration:none;padding:6px 10px}
+#rapido a:hover{border-color:var(--ink)}
+#indice .grupo{font:600 14px var(--tit);color:var(--sub);padding:18px 10px 4px}
+#indice .ficha{display:flex;border:1px solid var(--fio);justify-content:center;font:600 17px var(--tit);margin:4px 2px}
+@media(max-width:700px){#caps .gr{grid-template-columns:repeat(2,minmax(0,1fr))}#caps .gr.cl{grid-template-columns:repeat(3,minmax(0,1fr))}#caps .gr.cl b{font-size:16px}#rapido a{flex-basis:calc(50% - 5px)}
+#topo{padding:0 2px;gap:0}#modos button{padding:0 9px}}
+@media(max-width:600px){.linha>.nu~div:not(.nu+div){flex-basis:calc(100% - 60px);margin-left:60px}}
 </style>
 </head>
 <body class="casa">
@@ -170,14 +221,17 @@ p.leg{text-align:center;margin-top:-.4em;opacity:.85}
 <a class="marca" href="#" id="bCasa">Lunária</a>
 <span id="onde"></span>
 <div id="modos" role="group" aria-label="Jeito de ler"><button id="mL" aria-pressed="false">Livro</button><button id="mT" aria-pressed="false">Contínuo</button></div>
+<button id="bAa" aria-label="Letra e cor" aria-expanded="false">Aa</button>
 <button id="bBusca" aria-label="Buscar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
 </header>
 <div id="veu"></div>
+<div id="painel" hidden><p>Tamanho da letra</p><div><button id="aM" aria-label="Diminuir a letra">A−</button><button id="aP" aria-label="Aumentar a letra">A+</button></div><p>Cor da página</p><div id="temas"><button data-t="">Auto</button><button data-t="light">Clara</button><button data-t="dark">Escura</button></div></div>
 <div id="corpo">
 <nav id="indice" aria-label="Capítulos"></nav>
 <main>
 <section id="casa">
-<div class="heroi"><div class="dentro"><div><h1>Lunária</h1><p>Livro do Jogador</p><div id="acoes"></div></div><img class="capa" id="capa" alt="Capa do livro" width="1240" height="1754"></div></div>
+<div class="heroi"><div class="dentro"><div><h1>Lunária</h1><p>Livro do Jogador</p><div id="acoes"><a class="bot" href="#comece-a-jogar">Começar a ler</a></div></div><img class="capa" id="capa" src="pag/001.webp" alt="Capa do livro" width="1240" height="1754" fetchpriority="high"></div></div>
+<div id="rapido"><div class="dentro"></div></div>
 <div class="dentro"><h2>Capítulos</h2><div id="caps"><p class="aviso">Abrindo o livro…</p></div></div>
 </section>
 <section id="livro" hidden>
@@ -185,12 +239,12 @@ p.leg{text-align:center;margin-top:-.4em;opacity:.85}
 <div id="barra"><button id="ant" aria-label="Página anterior"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><label>Página<input id="num" inputmode="numeric" autocomplete="off"><span id="tot"></span></label><button id="prox" aria-label="Próxima página"><svg class="i" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><button id="bZoom" aria-label="Ampliar a página"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/></svg></button></div>
 </section>
 <section id="texto" hidden>
-<div class="ajuste"><button id="aM" aria-label="Diminuir a letra">A−</button><button id="aP" aria-label="Aumentar a letra">A+</button></div>
 <article id="art"></article><div id="passos"></div>
 </section>
 </main>
 </div>
-<button id="voltar" hidden></button>
+<div id="rodape"><button id="voltar" hidden></button><a id="guia" href="#crie-em-8-passos" data-p="0" hidden>Passo a passo</a></div>
+<dialog id="espia" aria-label="Resumo"></dialog>
 <dialog id="busca" aria-label="Buscar no livro"><div class="cx"><input id="q" type="search" placeholder="Magia, classe, regra…" aria-label="Buscar no livro" autocomplete="off"><button id="fBusca">Fechar</button></div><div id="res"></div></dialog>
 <dialog id="lupa" aria-label="Página ampliada"><div class="cx"><button id="zM" aria-label="Diminuir">−</button><button id="zP" aria-label="Aumentar">+</button><button id="zA" aria-label="Página anterior">Anterior</button><button id="zN" aria-label="Próxima página">Próxima</button><button class="fecha" id="fLupa">Fechar</button></div><div id="mira"></div></dialog>
 <script>
@@ -202,13 +256,22 @@ const CH='lunaria-leitor';
 let G={};try{G=JSON.parse(localStorage.getItem(CH))||{}}catch{}
 const salva=o=>{Object.assign(G,o);try{localStorage.setItem(CH,JSON.stringify(G))}catch{}};
 const cache={};
-const pega=u=>cache[u]??=fetch('data/'+u+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete cache[u];throw e});
 let I,ids={},links=[];
-let vista='casa',pag=1,sec=0,idAtual='',pilha=[],meuHash='';
+const pega=u=>cache[u]??=fetch('data/'+u+'.json'+(I?'?v='+I.v:''),I?{}:{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete cache[u];throw e});
+let vista='casa',pag=1,sec=0,idAtual='',meuHash='',criando=false;
 const modoPref=()=>G.modo||(innerWidth<800?'texto':'livro');
 const imp=p=>p<=1?'capa':String(p-1);
 const secDe=p=>I.pagSec[p-1]??0;
-const poeHash=h=>{meuHash=h;try{history.replaceState(null,'','#'+h)}catch{}};
+const poeHash=h=>{meuHash=h;try{history.replaceState(history.state,'','#'+h)}catch{}};
+/* cada salto vira uma volta no botão Voltar do aparelho; rolar a página não */
+const guardaY=()=>{try{history.replaceState({...history.state,y:scrollY},'')}catch{}};
+function empurra(st){try{if(empurra.pula){empurra.pula=0;history.replaceState(st,'')}else{guardaY();history.pushState(st,'')}}catch{}}
+let ignora=false;
+const sobre={
+  abre(d){if(history.state?.ov)return;guardaY();history.pushState({ov:1,volta:history.state?.volta},'')},
+  fecha(){if(history.state?.ov){ignora=true;history.back()}},
+  tudo(){let n=0;document.querySelectorAll('dialog[open]').forEach(d=>{n++;d.close()});if(B.classList.contains('aberto')){n++;B.classList.remove('aberto')}return n}
+};
 
 /* ---- casca ---- */
 function mostra(v){
@@ -216,6 +279,7 @@ function mostra(v){
   $('casa').hidden=v!=='casa';$('livro').hidden=v!=='livro';$('texto').hidden=v!=='texto';
   $('mL').setAttribute('aria-pressed',v==='livro');$('mT').setAttribute('aria-pressed',v==='texto');
   B.classList.remove('aberto');
+  B.classList.toggle('livre',v==='livro');$('painel').hidden=true;$('bAa').setAttribute('aria-expanded',false);
   if(v!=='casa')salva({modo:v});
 }
 function local(){
@@ -229,28 +293,29 @@ function local(){
   if(det){
     const a=[...det.querySelectorAll('a')].find(a=>a.dataset.i===sub)||det.querySelector('a');a.classList.add('aqui');
     if(det.tagName==='DETAILS'&&local.sec!==sec){det.open=true;local.sec=sec}
-    if(innerWidth>=1100){const n=$('indice'),r=a.getBoundingClientRect(),q=n.getBoundingClientRect();if(r.top<q.top+60||r.bottom>q.bottom-40)n.scrollTop+=r.top-q.top-q.height/3}
+    if(innerWidth>=1100||B.classList.contains('aberto')){const n=$('indice'),r=a.getBoundingClientRect(),q=n.getBoundingClientRect();if(r.top<q.top+60||r.bottom>q.bottom-40)n.scrollTop+=r.top-q.top-q.height/3}
   }
   salva({p:pag,sec,id:idAtual});
 }
 function casa(){
-  mostra('casa');poeHash('');scrollTo(0,0);$('onde').textContent='';pilha=[];pill();
+  mostra('casa');poeHash('');scrollTo(0,0);$('onde').textContent='';pill();
   const tem=G.p>1||G.id;
   $('acoes').innerHTML=(tem?`<button class="bot" id="cont">Continuar de onde parei: ${esc(I.secoes[G.sec]?.t||'')}, página ${imp(G.p)}</button>`:'')+
     `<button class="bot ${tem?'vaz':''}" id="com">Começar a ler</button>`;
   if(tem)$('cont').onclick=()=>vai({p:G.p,id:G.id});
-  $('com').onclick=()=>modoPref()==='livro'?vai({p:1}):vai({p:I.secoes[0].p,id:I.secoes[0].id});
+  $('com').onclick=()=>modoPref()==='livro'&&!tem?vai({p:1}):vai({p:I.secoes[0].p,id:I.secoes[0].id});
 }
-function vai({p,id,modo,volta}){
+function vai({p,id,modo,volta,quieto}){
   modo=modo||modoPref();
   if(id&&ids[id]&&!p)p=ids[id][1];
   p=Math.min(I.n,Math.max(1,p||1));
-  if(volta&&vista!=='casa'){pilha.push({p:pag,id:idAtual,modo:vista,y:scrollY,sec});if(pilha.length>30)pilha.shift()}
-  pill();
-  return modo==='livro'?abreLivro(p,id):abreTexto(p,id);
+  if(!quieto)empurra(volta&&vista!=='casa'?{volta:pag>1?'Voltar à página '+imp(pag):'Voltar'}:{});
+  if(id==='crie-em-8-passos'||id==='criacao-de-personagem')criando=true;
+  const f=modo==='livro'?abreLivro(p,id):abreTexto(p,id);
+  pill();return f;
 }
-function pill(){const u=pilha[pilha.length-1];$('voltar').hidden=!u;if(u)$('voltar').textContent=u.p>1?'Voltar à página '+imp(u.p):'Voltar'}
-$('voltar').onclick=async()=>{const u=pilha.pop();pill();if(!u)return;await vai(u);if(u.modo==='texto'&&sec===u.sec){alvo=0;scrollTo(0,u.y)}};
+function pill(){const t=vista!=='casa'&&history.state?.volta;$('voltar').hidden=!t;$('voltar').textContent=t||'';$('guia').hidden=!(criando&&vista==='texto')}
+$('voltar').onclick=()=>history.back();
 
 /* ---- livro ---- */
 const rolo=$('rolo');let dupla=null,folhas=[],pw=0;
@@ -268,23 +333,14 @@ function mede(){
   }
   rolo.scrollTo({left:idx(pag)*w,behavior:'instant'});pinta();
 }
-const pacotes=new Map();
-function pacote(k){
-  let x=pacotes.get(k);
-  if(x)pacotes.delete(k);
-  else x=fetch(`data/p-${String(k).padStart(2,'0')}.json`).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{pacotes.delete(k);throw e});
-  pacotes.set(k,x);
-  while(pacotes.size>4)pacotes.delete(pacotes.keys().next().value);
-  return x;
-}
-const imagem=async p=>(await pacote(Math.floor((p-1)/I.porPacote)))[(p-1)%I.porPacote];
+const imagem=p=>`pag/${String(p).padStart(3,'0')}.webp?v=${I.v}`;
 const pontos=p=>(links[p-1]||[]).map(([x,y,w,h,t,i])=>`<a class="lk" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" href="#${esc(i||'p-'+t)}" data-p="${+t}" aria-label="Ir para a página ${imp(t)}"></a>`).join('');
-async function enche(el){
+function enche(el){
   const p=+el.dataset.n;if(el.dataset.ok)return;el.dataset.ok=1;
-  el.innerHTML=`<div class="esp">Página ${imp(p)}</div>`;
-  try{const s=await imagem(p);if(!el.dataset.ok)return;
-    el.innerHTML=`<img alt="Página ${imp(p)}: ${esc(I.secoes[secDe(p)]?.t||'')}">`+pontos(p);el.firstChild.src=s}
-  catch{el.innerHTML='<div class="esp"><span>Não abriu.<br><button class="denovo">Tentar de novo</button></span></div>'}
+  const im=new Image();im.alt=`Página ${imp(p)}: ${I.secoes[secDe(p)]?.t||''}`;
+  im.onload=()=>el.querySelector('.esp')?.remove();
+  im.onerror=()=>{if(el.dataset.ok)el.innerHTML='<div class="esp"><span>Não abriu.<br><button class="denovo">Tentar de novo</button></span></div>'};
+  el.innerHTML=`<div class="esp">Página ${imp(p)}</div>`+pontos(p);im.src=imagem(p);el.prepend(im);
 }
 function pinta(){
   const c=idx(pag),perto=dupla?1:2;
@@ -310,7 +366,7 @@ function passo(d){const c=idx(pag)+d;if(!folhas[c])return;
 $('ant').onclick=()=>passo(-1);$('prox').onclick=()=>passo(1);
 $('num').onfocus=e=>e.target.select();
 $('num').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-$('num').onchange=e=>{const v=e.target.value.trim(),n=parseInt(v,10);if(/^capa$/i.test(v))abreLivro(1);else if(n>=0)abreLivro(Math.min(I.n,n+1));setTimeout(()=>$('num').value=imp(pag))};
+$('num').onchange=e=>{const v=e.target.value.trim(),n=parseInt(v,10);if(/^capa$/i.test(v))abreLivro(1);else if(n>=0)vai({p:n+1,modo:'livro'});setTimeout(()=>$('num').value=imp(pag))};
 new ResizeObserver(()=>{if(I&&vista==='livro')mede()}).observe(rolo);
 
 /* ---- lupa ---- */
@@ -325,17 +381,17 @@ async function amplia(src,p,fx,fy,z){
   zp=p||0;$('zA').hidden=$('zN').hidden=!p;
   mira.innerHTML=`<div><img alt=""></div>`;const im=mira.querySelector('img');
   if(p)im.parentElement.insertAdjacentHTML('beforeend',pontos(p)),im.parentElement.classList.add('pg');
-  if(!lupa.open)lupa.showModal();
+  if(!lupa.open){lupa.showModal();sobre.abre()}
   im.src=src;await im.decode().catch(()=>{});
   base=Math.min(mira.clientWidth,mira.clientHeight*im.naturalWidth/im.naturalHeight);
   escala(z||Math.max(1.2,(mira.clientWidth<700?mira.clientWidth*2:Math.min(mira.clientWidth*.94,1240))/base),fx,fy);
 }
-const ampliaPag=async(p,fx,fy,z)=>{try{await amplia(await imagem(p),p,fx,fy,z)}catch{}};
+const ampliaPag=async(p,fx,fy,z)=>{try{await amplia(imagem(p),p,fx,fy,z)}catch{}};
 $('zM').onclick=()=>escala(zoom/1.3,...centro());$('zP').onclick=()=>escala(zoom*1.3,...centro());
 $('zA').onclick=()=>zp>1&&ampliaPag(zp-1,mira.clientWidth<700?.25:.5,0,zoom);
 $('zN').onclick=()=>zp<I.n&&ampliaPag(zp+1,mira.clientWidth<700?.25:.5,0,zoom);
 $('fLupa').onclick=()=>lupa.close();
-lupa.addEventListener('close',()=>{if(zp&&vista==='livro'&&idx(zp)!==idx(pag))abreLivro(zp);mira.innerHTML=''});
+lupa.addEventListener('close',()=>{if(zp&&vista==='livro'&&idx(zp)!==idx(pag)){pag=zp;setTimeout(()=>abreLivro(pag),60)}mira.innerHTML='';sobre.fecha()});
 $('bZoom').onclick=()=>ampliaPag(pag,innerWidth<700?.25:.5,0);
 {let a=null;
 mira.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!e.target.closest('a'))a=[e.clientX,e.clientY,mira.scrollLeft,mira.scrollTop]});
@@ -352,20 +408,24 @@ async function abreTexto(p,id){
     let d;try{d=await pega('s-'+S.id)}catch{if(eu!==pedido)return;art.innerHTML='<div class="aviso"><p>Este capítulo não abriu.</p><button>Tentar de novo</button></div>';art.querySelector('button').onclick=()=>abreTexto(p,id);return}
     if(eu!==pedido)return;
     art.innerHTML=d.html;secAberta=s;
-    art.querySelectorAll('.linha>div').forEach(e=>{if(e.textContent.trim().length<=3)e.classList.add('nu')});
-    art.querySelectorAll('.tab table').forEach(t=>{const n=t.rows[0]?.cells.length||0;if(n>3)t.style.minWidth=n*(n>7?62:100)+'px'});
+    art.querySelectorAll('.linha>div').forEach(e=>{if(/^\S{1,3}$/.test(e.textContent.trim())&&!e.querySelector('img'))e.classList.add('nu')});
+    art.querySelectorAll('.tab table').forEach(t=>{const n=t.rows[0]?.cells.length||0;if(n>3)t.style.minWidth=n*(n>7?62:100)+'px';if(n>5)t.parentElement.classList.add('fixa')});
+    art.querySelectorAll('.tab').forEach(x=>{const m=()=>{const v=x.scrollWidth-x.clientWidth-x.scrollLeft>6;x.classList.toggle('mais',v);if(x.scrollWidth>x.clientWidth+6)x.tabIndex=0};x.addEventListener('scroll',m,{passive:true});m()});
+    filtro();
     blocos=[...art.querySelectorAll('[data-p]:not(a)')];
     const A=I.secoes[s-1],D=I.secoes[s+1];
     $('passos').innerHTML=(A?`<button data-s="${s-1}"><small>Anterior</small>${esc(A.t)}</button>`:'')+(D?`<button data-s="${s+1}"><small>Próximo</small>${esc(D.t)}</button>`:'');
   }
   sec=s;pag=p;idAtual=id||'';
+  const dt=id&&document.getElementById(id)?.closest('#art details');if(dt)dt.open=true;
+  if(id&&document.getElementById(id)?.closest('.fora')||art.classList.contains('filtrando')&&id&&id!==S.id)limpaFiltro();
   const el=id&&document.getElementById(id)&&art.contains(document.getElementById(id))?document.getElementById(id):p>S.p?blocos.find(b=>+b.dataset.p>=p):null;
   const rola=()=>el&&id!==S.id?scrollTo(0,el.getBoundingClientRect().top+scrollY-76):scrollTo(0,0);
   rola();const t=alvo=performance.now();
   if(el&&id!==S.id){el.classList.remove('brilha');void el.offsetWidth;el.classList.add('brilha')}
   poeHash(id||(p>S.p?'p-'+p:S.id));local();
-  const im=[...art.querySelectorAll('img')].filter(i=>!i.complete);
-  if(im.length){await Promise.race([Promise.allSettled(im.map(i=>i.decode())),new Promise(r=>setTimeout(r,2500))]);if(alvo===t&&eu===pedido)rola()}
+  /* as artes já têm tamanho reservado: só falta esperar a letra do título chegar */
+  const y0=scrollY;if(document.fonts?.status==='loading'){await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);if(alvo===t&&eu===pedido&&Math.abs(scrollY-y0)<3)rola()}
 }
 for(const e of ['wheel','touchstart','keydown','pointerdown'])addEventListener(e,()=>alvo=0,{passive:true});
 let tT;
@@ -377,25 +437,66 @@ addEventListener('scroll',()=>{if(vista!=='texto'||tT)return;tT=setTimeout(()=>{
   if(id!==idAtual||p!==pag){idAtual=id;pag=p;poeHash(id);local()}
 },200)},{passive:true});
 $('passos').onclick=e=>{const b=e.target.closest('button');if(b){const s=I.secoes[+b.dataset.s];vai({p:s.p,id:s.id,modo:'texto'})}};
+/* ---- filtro de magias ---- */
+const normal=t=>limpa(t).trim();
+function limpaFiltro(){art.classList.remove('filtrando');$('filtro')?.querySelectorAll('input,select').forEach(e=>{if(e.type==='checkbox')e.checked=false;else e.value=''});art.querySelectorAll('.fora').forEach(e=>e.classList.remove('fora'));const c=$('filtro')?.querySelector('p');if(c)c.innerHTML='Escolha um filtro para ver só as magias que servem.'}
+function filtro(){
+  const F=$('filtro');if(!F)return;
+  const M=[...art.querySelectorAll('.mg')].map(e=>({e,n:normal(e.querySelector('h4,h5,h6').textContent),q:normal(e.dataset.q),c:e.dataset.c,r:!!e.dataset.r,k:!!e.dataset.k}));
+  const cl=['Mago','Feiticeiro','Bardo','Bruxo','Andarilho','Artífice','Clérigo','Druida','Paladino','Patrulheiro'];
+  F.innerHTML=`<input type="search" id="fN" placeholder="Nome da magia" aria-label="Nome da magia" autocomplete="off"><select id="fC" aria-label="Classe"><option value="">Toda classe</option>${cl.map(c=>`<option>${c}</option>`).join('')}</select><select id="fO" aria-label="Círculo"><option value="">Todo círculo</option><option value="0">Truques</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n}º círculo</option>`).join('')}</select><label><input type="checkbox" id="fR">Ritual</label><label><input type="checkbox" id="fK">Concentração</label><p></p>`;
+  const faz=()=>{const n=normal($('fN').value),c=normal($('fC').value),o=$('fO').value,r=$('fR').checked,k=$('fK').checked;
+    if(!n&&!c&&!o&&!r&&!k)return limpaFiltro();
+    let q=0;for(const m of M){const ok=(!n||m.n.includes(n))&&(!c||m.q.includes(c))&&(!o||m.c===o)&&(!r||m.r)&&(!k||m.k);m.e.classList.toggle('fora',!ok);q+=ok}
+    art.classList.add('filtrando');F.querySelector('p').innerHTML=`<span>${q===1?'1 magia':q+' magias'}</span><button>Limpar</button>`;F.querySelector('p button').onclick=limpaFiltro};
+  F.oninput=faz;limpaFiltro();
+}
+
+/* ---- espiar condição ou magia sem sair da página ---- */
+const espia=$('espia');
+async function espiar(id,p){
+  let t='',c='';
+  try{
+    if(id.startsWith('condicao-')){const o=(await pega('busca')).find(x=>x.i===id);t=o.t;c=`<p>${esc(o.x)}</p>`}
+    else{const d=new DOMParser().parseFromString((await pega('s-'+I.secoes[ids[id][0]].id)).html,'text/html').getElementById(id);
+      const m=d?.closest('.mg');if(!m)return false;t=d.textContent;d.remove();m.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));c=m.innerHTML}
+  }catch{return false}
+  espia.innerHTML=`<h3>${esc(t)}</h3>${c}<div class="cx"><button>Fechar</button><a href="#${esc(id)}" data-p="${p}" data-ir="1">Abrir no livro</a></div>`;
+  espia.querySelector('button').onclick=()=>espia.close();
+  if(!espia.open){espia.showModal();sobre.abre()}espia.scrollTop=0;return true;
+}
+espia.addEventListener('click',e=>{if(e.target===espia)espia.close()});
+espia.addEventListener('close',()=>sobre.fecha());
+
 const letra=v=>{v=Math.min(1.6,Math.max(.8,v));document.documentElement.style.setProperty('--fs',v);salva({fs:v});$('aM').disabled=v<=.8;$('aP').disabled=v>=1.6};
 $('aM').onclick=()=>letra(+((G.fs||1)-.1).toFixed(1));$('aP').onclick=()=>letra(+((G.fs||1)+.1).toFixed(1));
 
 /* ---- modos, índice, links ---- */
 const troca=m=>{if(vista==='casa')vai({p:G.p||(m==='texto'?I.secoes[0].p:1),id:G.id,modo:m});else if(vista!==m)vai({p:pag,id:m==='texto'?idAtual||(I.secoes[sec].p===pag?I.secoes[sec].id:''):idAtual,modo:m})};
 $('mL').onclick=()=>troca('livro');$('mT').onclick=()=>troca('texto');
-$('bCasa').onclick=e=>{e.preventDefault();casa()};
-$('bMenu').onclick=()=>{if(innerWidth>=1100&&vista!=='casa')B.classList.toggle('semlado');else if(innerWidth>=1100)$('caps').scrollIntoView({behavior:calmo.matches?'auto':'smooth'});else{B.classList.add('aberto');$('indice').querySelector('.fecha')?.focus()}};
-$('veu').onclick=()=>B.classList.remove('aberto');
+$('bCasa').onclick=e=>{e.preventDefault();if(vista!=='casa'){empurra({});casa()}else scrollTo(0,0)};
+$('bAa').onclick=()=>{const a=$('painel').hidden;$('painel').hidden=!a;$('bAa').setAttribute('aria-expanded',a)};
+const tema=t=>{if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;$('temas').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));salva({tema:t})};
+$('temas').onclick=e=>{const b=e.target.closest('button');if(b)tema(b.dataset.t)};tema(G.tema||'');
+$('bMenu').onclick=()=>{if(innerWidth>=1100&&vista!=='casa')B.classList.toggle('semlado');else if(innerWidth>=1100)$('caps').scrollIntoView({behavior:calmo.matches?'auto':'smooth'});else{B.classList.add('aberto');sobre.abre();$('indice').querySelector('.fecha')?.focus({preventScroll:true});if(vista!=='casa'){local.sec=-1;local()}}};
+const fechaMenu=()=>{if(B.classList.contains('aberto')){B.classList.remove('aberto');sobre.fecha()}};$('veu').onclick=fechaMenu;
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[data-p]');
   if(a){
     if(e.ctrlKey||e.metaKey||e.shiftKey)return;
     e.preventDefault();
-    const id=a.getAttribute('href').slice(1),dentro=a.closest('#indice,#caps');
-    if(lupa.open){zp=0;lupa.close()}if($('busca').open)$('busca').close();
-    if(a.closest('#caps'))pilha=[];
-    vai({p:+a.dataset.p||0,id:/^p-\d+$/.test(id)?'':id,volta:!dentro});return;
+    const id=a.getAttribute('href').slice(1),p=+a.dataset.p||ids[id]?.[1]||0,dentro=a.closest('#indice,#caps,#rapido,#acoes');
+    const segue=()=>{
+      if(history.state?.ov)history.replaceState({volta:history.state.volta},''),empurra.pula=1;
+      if(lupa.open)zp=0;sobre.tudo();
+      vai({p,id:/^p-\d+$/.test(id)?'':id,volta:!dentro,modo:a.id==='guia'?'texto':undefined});
+    };
+    const magia=ids[id]&&I.secoes[ids[id][0]].id==='grimorio'&&I.secoes[sec].id!=='grimorio';
+    if(!a.dataset.ir&&vista==='texto'&&(a.classList.contains('cond')||magia&&a.closest('#art')))espiar(id,p).then(ok=>ok||segue());
+    else segue();
+    return;
   }
+  if(!e.target.closest('#painel,#bAa'))$('painel').hidden=true;
   const r=e.target.closest('.denovo');
   if(r){const p=r.closest('.pg');delete p.dataset.ok;enche(p);return}
   const g=e.target.closest('#rolo .pg');
@@ -403,7 +504,7 @@ document.addEventListener('click',e=>{
   const f=e.target.closest('#art figure img');if(f)amplia(f.src,0,.5,.5);
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape')B.classList.remove('aberto');
+  if(e.key==='Escape'){fechaMenu();$('painel').hidden=true}
   if(document.querySelector('dialog[open]')||/INPUT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='/'){e.preventDefault();abreBusca()}
   if(vista!=='livro')return;
@@ -414,11 +515,12 @@ document.addEventListener('keydown',e=>{
 /* ---- busca ---- */
 const TR={};for(let i=192;i<384;i++){const c=String.fromCharCode(i);TR[c]=c.normalize('NFD')[0]}
 const limpa=s=>s.replace(/[\u00c0-\u017f]/g,c=>TR[c]).toLowerCase();
+let VOC=null;const SIN={exausto:['exaustao'],exausta:['exaustao'],impedido:['contido'],preso:['agarrado','contido'],veneno:['envenenado'],medo:['amedrontado'],desmaiado:['inconsciente'],mana:['pm'],mp:['pm'],hp:['pv'],vida:['pv'],ac:['ca'],dc:['cd'],stun:['atordoado'],grapple:['agarrado'],prone:['caido'],fireball:['bola de fogo'],descanso:['descanso'],critico:['critico','acerto critico']};
 let base_=null,lim=40,vez=0;
-function abreBusca(){if(!$('busca').open)$('busca').showModal();$('q').focus();$('q').select();busca()}
-$('bBusca').onclick=abreBusca;$('fBusca').onclick=()=>$('busca').close();
+function abreBusca(){if(!$('busca').open){$('busca').showModal();sobre.abre()}$('q').focus();$('q').select();busca()}
+$('bBusca').onclick=abreBusca;$('fBusca').onclick=()=>$('busca').close();$('busca').addEventListener('close',()=>sobre.fecha());
 $('busca').addEventListener('click',e=>{if(e.target===$('busca'))$('busca').close()});
-function marca(txt,ts){const n=limpa(txt),m=[];for(const t of ts){let i=-1;while((i=n.indexOf(t,i+1))>=0)m.push([i,i+t.length])}
+function marca(txt,ts){const n=limpa(txt),m=[];for(const t of ts){let i=-1;while((i=n.indexOf(t,i+1))>=0)if(t.length>2||!/[a-z0-9]/.test((n[i-1]||'')+(n[i+t.length]||'')))m.push([i,i+t.length])}
   m.sort((a,b)=>a[0]-b[0]);let o='',k=0;for(const[a,b]of m){if(b<=k)continue;const c=Math.max(a,k);o+=esc(txt.slice(k,c))+'<mark>'+esc(txt.slice(c,b))+'</mark>';k=b}return o+esc(txt.slice(k))}
 async function busca(){
   const ts=limpa($('q').value.normalize('NFC').trim()).split(/\s+/).filter(Boolean),R=$('res'),eu=++vez;
@@ -426,45 +528,72 @@ async function busca(){
   if(!base_){R.innerHTML='<p>Abrindo a busca…</p>';
     try{const d=await pega('busca');base_=d.map(o=>({...o,nt:limpa(o.t),nx:limpa(o.x)}))}catch{R.innerHTML='<p>A busca não abriu. Feche e tente de novo.</p>';return}
     if(eu!==vez)return}
-  const f=ts.join(' '),A=[];
-  for(const o of base_){let n=0,ok=1;
-    for(const t of ts){if(o.nt.includes(t))n+=10;else if(o.nx.includes(t))n+=1;else{ok=0;break}}
-    if(!ok)continue;
-    if(o.nt===f)n+=100;else if(o.nt.startsWith(f))n+=40;else if(o.nt.includes(f))n+=20;if(o.nx.includes(f))n+=3;
-    A.push([n,o])}
+  const f=ts.join(' ');
+  const re=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const acha=tt=>{
+    const Q=tt.map(t=>{const v=[t,...(SIN[t]||[])].map(re).join('|');return{t,i:new RegExp('(?<![a-z0-9])(?:'+v+')(?![a-z0-9])'),c:new RegExp('(?<![a-z0-9])(?:'+v+')'),m:t.length>3}}),f=tt.join(' '),A=[];
+    const nota=(s,q)=>q.i.test(s)?3:q.t.length>2&&q.c.test(s)?2:q.m&&s.includes(q.t)?1:0;
+    for(const o of base_){let n=0,ok=1,tit=0;
+      for(const q of Q){const a=nota(o.nt,q),b=nota(o.nx,q);if(!a&&!b||q.t.length<3&&Math.max(a,b)<3){ok=0;break}n+=[0,4,14,30][a]+b;tit=Math.max(tit,a)}
+      if(!ok)continue;
+      if(o.nt===f||SIN[f]?.includes(o.nt))n+=100;else if(o.nt.startsWith(f))n+=25;if(o.nx.includes(f))n+=3;
+      if(o.b)n+=tit>1?25:3;
+      A.push([n,o])}
+    return A;
+  };
+  let A=acha(ts),perto='';
+  if(!A.length){/* erro de digitação: procura o título mais parecido */
+    const d=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};
+    const pal=VOC??=[...new Set(base_.flatMap(o=>o.nt.split(/[^a-z0-9]+/)))].filter(w=>w.length>3);
+    const tt=ts.map(t=>{if(t.length<4||base_.some(o=>o.nt.includes(t)))return t;let m=t,k=t.length>6?3:2;for(const w of pal){if(Math.abs(w.length-t.length)<k){const x=d(t,w);if(x<k){k=x;m=w}}}return m});
+    if(tt.join()!==ts.join()){A=acha(tt);if(A.length){perto=tt.join(' ');ts.splice(0,ts.length,...tt)}}
+  }
   A.sort((a,b)=>b[0]-a[0]||a[1].p-b[1].p);
-  R.innerHTML=`<p>${A.length?A.length+(A.length>1?' resultados':' resultado'):'Nada encontrado. Tente uma palavra mais curta.'}</p>`+A.slice(0,lim).map(([,o])=>{
-    let i=o.nx.indexOf(f);if(i<0)i=Math.min(...ts.map(t=>o.nx.indexOf(t)).filter(x=>x>=0));if(!isFinite(i))i=0;
+  R.innerHTML=`<p>${perto?`Mostrando “${esc(perto)}”. `:''}${A.length?A.length+(A.length>1?' resultados':' resultado'):'Nada encontrado. Tente uma palavra mais curta.'}</p>`+A.slice(0,lim).map(([,o])=>{
+    let i=o.nx.indexOf(ts.join(' '));if(i<0)i=Math.min(...ts.map(t=>o.nx.indexOf(t)).filter(x=>x>=0));if(!isFinite(i))i=0;
     let a=Math.max(0,i-60);if(a)a=o.x.indexOf(' ',a)+1||a;const c=o.x.slice(a,a+190);
-    return`<a href="#${esc(o.i)}" data-p="${+o.p}"><b>${marca(o.t,ts)}</b><small>${esc(I.secoes[o.s]?.t||'')}, página ${imp(o.p)}</small><span>${a?'…':''}${marca(c,ts)}${a+190<o.x.length?'…':''}</span></a>`}).join('')+(A.length>lim?'<button id="mais">Mostrar mais</button>':'');
+    return`<a href="#${esc(o.i)}" data-p="${+o.p}"><b>${marca(o.t,ts)}</b><small>${o.k?esc(o.k)+' · ':''}${esc(I.secoes[o.s]?.t||'')}, página ${imp(o.p)}</small><span>${a?'…':''}${marca(c,ts)}${a+190<o.x.length?'…':''}</span></a>`}).join('')+(A.length>lim?'<button id="mais">Mostrar mais</button>':'');
   if($('mais'))$('mais').onclick=()=>{lim+=60;busca()};
 }
 let tB;$('q').oninput=()=>{lim=40;clearTimeout(tB);tB=setTimeout(()=>{$('res').scrollTop=0;busca()},130)};
 $('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('res').querySelector('a')?.click()}};
 
 /* ---- partida ---- */
-function rota(){
+const deVolta=e=>{
+  if(ignora){ignora=false;return}
+  if(sobre.tudo())return;
+  meuHash='\0';rota(true,e.state?.y);
+};
+function rota(quieto,y){
   let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch{}
   if(h===meuHash)return;
   const m=/^p-(\d+)$/.exec(h);
-  if(m)vai({p:+m[1],modo:'livro'});
-  else if(ids[h])vai({p:ids[h][1],id:h});
-  else casa();
+  if(m)vai({p:+m[1],modo:'livro',quieto:true});
+  else if(ids[h]){const f=vai({p:ids[h][1],id:h,quieto:true,modo:y!=null?'texto':undefined});if(y!=null)Promise.resolve(f).then(()=>{alvo=0;scrollTo(0,y)})}
+  else{casa();if(y)scrollTo(0,y)}
 }
-addEventListener('hashchange',rota);
+try{history.scrollRestoration='manual'}catch{}
+addEventListener('popstate',deVolta);
 H?.snapshot?.(()=>({q:$('q').value,b:$('busca').open}));
 async function parte(){
   try{I=await pega('indice');[ids,links]=await Promise.all([pega('ids'),pega('links').catch(()=>[])])}
   catch{$('caps').innerHTML='<div class="aviso"><p>O livro não abriu. Confira a internet.</p><button id="re">Tentar de novo</button></div>';$('re').onclick=parte;return}
   letra(G.fs||1);
   if(G.id&&!ids[G.id])G.id='';if(G.p>I.n)G.p=1;if(G.p)G.sec=secDe(G.p);
-  $('capa').src=I.capa;$('tot').textContent='de '+(I.n-1);
+  $('tot').textContent='de '+(I.n-1);
   const sv='<span class="seta"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>';
   const lk=(x)=>`<a href="#${esc(x.id)}" data-i="${esc(x.id)}" data-p="${x.p}"><span>${esc(x.t)}</span><span>${imp(x.p)}</span></a>`;
-  $('indice').innerHTML='<div class="faixa">Capítulos<button class="fecha">Fechar</button></div>'+I.secoes.map(s=>s.subs.length?`<details><summary>${sv}${lk(s)}</summary><div class="sb">${s.subs.map(lk).join('')}</div></details>`:`<div class="solto" style="border-bottom:1px solid var(--fio);padding-left:44px">${lk(s)}</div>`).join('');
-  $('indice').querySelector('.fecha').onclick=()=>B.classList.remove('aberto');
-  $('caps').innerHTML=I.secoes.map(s=>`<a href="#${esc(s.id)}" data-p="${s.p}"><img alt="" loading="lazy" src="${esc(s.thumb)}"><b>${esc(s.t)}</b><span>${s.sub?esc(s.sub)+'<br>':''}Página ${imp(s.p)}</span></a>`).join('');
+  $('indice').innerHTML='<div class="faixa">Capítulos<button class="fecha">Fechar</button></div>'+I.secoes.map((s,i)=>(s.g!==I.secoes[i-1]?.g?`<div class="grupo">${esc(s.g)}</div>`:'')+(s.subs.length?`<details><summary>${sv}${lk(s)}</summary><div class="sb">${s.subs.map(lk).join('')}</div></details>`:`<div class="solto" style="border-bottom:1px solid var(--fio);padding-left:44px">${lk(s)}</div>`)).join('');
+  $('indice').querySelector('.fecha').onclick=fechaMenu;
+  const gr=[];for(const s of I.secoes){let g=gr.find(x=>x.g===s.g);if(!g)gr.push(g={g:s.g,l:[]});g.l.push(s)}
+  $('caps').innerHTML=gr.map(({g,l})=>`<h3>${esc(g)}</h3><div class="gr ${l.length>12?'cl':''}">`+l.filter(s=>!(l.length>12&&/,| e /.test(s.t))).map(s=>`<a href="#${esc(s.id)}" data-p="${s.p}"><img alt="" loading="lazy" width="400" height="396" src="cap/${esc(s.id)}.webp?v=${I.v}"><b>${esc(s.t)}</b><span>${s.sub&&l.length<=12?esc(s.sub)+'<br>':''}Página ${imp(s.p)}</span></a>`).join('')+'</div>').join('');
+  const at=[['criacao-de-personagem','Criar personagem'],['grimorio','Magias'],['condicoes','Condições'],['combate-e-feridas','Combate'],['equipamento','Equipamento']].filter(x=>ids[x[0]]);
+  document.querySelector('#rapido .dentro').innerHTML=at.map(([i,t])=>`<a href="#${i}" data-p="${ids[i][1]}">${t}</a>`).join('');
+  fetch('ficha/index.html',{method:'HEAD'}).then(r=>{if(!r.ok)return;
+    document.querySelector('#rapido .dentro').insertAdjacentHTML('afterbegin','<a href="ficha/">Criar ficha</a>');
+    $('indice').querySelector('.faixa').insertAdjacentHTML('afterend','<a class="ficha" href="ficha/">Criar ficha</a>')}).catch(()=>{});
   meuHash='\0';rota();
+  if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
   const d=H?.data;if(d?.b&&d.q){$('q').value=d.q;abreBusca()}
 }
 if(H?.ready)H.ready(parte);else parte();
