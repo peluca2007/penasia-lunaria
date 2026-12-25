@@ -7,7 +7,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(RAIZ)) return;
   if (u.pathname.startsWith(RAIZ + 'ficha/')) return;
-  const v = u.searchParams.get('v');
+  const v = u.pathname.startsWith(RAIZ + 'marca/') ? 'marca' : u.searchParams.get('v');
   e.respondWith(v ? guardado(e.request, 'lunaria-' + v) : redePrimeiro(e.request));
 });
 
@@ -16,9 +16,9 @@ async function guardado(req, nome) {
   const c = await caches.open(nome), g = await c.match(req);
   if (g) return g;
   const r = await fetch(req);
-  if (r.ok) {
-    c.put(req, r.clone());
-    for (const k of await caches.keys()) if (/^lunaria-/.test(k) && k !== nome && k !== 'lunaria-base') caches.delete(k);
+  if (r.ok) c.put(req, r.clone());
+  if (r.ok && nome !== 'lunaria-marca') {
+    for (const k of await caches.keys()) if (/^lunaria-/.test(k) && k !== nome && !/-(base|marca)$/.test(k)) caches.delete(k);
   }
   return r;
 }
