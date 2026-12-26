@@ -343,6 +343,14 @@ html[data-lc=escuro] .lc-passo :not(.lc-papel *).lunPeca .p{fill:#262229}html[da
 .lc-corte .tom-pb img{filter:grayscale(1)}.lc-corte .tom-classe:after{content:"";position:absolute;inset:0;background:var(--cor);mix-blend-mode:color}
 .lc-pags select{grid-column:2/-1;grid-row:2;margin:-2px 0 5px}.lc-pags .lc-setas{grid-column:3;grid-row:1}
 .lc-diz{width:max-content}
+.lc-lista:has(.lc-nivel){padding-right:4px}
+
+/* mais de uma classe */
+.lc-item .lc-pouco{color:#a8201a;font-weight:600}
+.lc-nivel{white-space:nowrap;font:600 18px/1.2 var(--tit)}
+.lc-item .lc-campo.curto{flex:0 0 112px;margin:0}
+.lc-item>div>.lc-link{padding:6px 0}
+.lc-daclasse{font-size:27px;margin-top:34px;padding-top:14px;border-top:2px solid var(--cor)}
 /* Folha A4 de Lunária. Vale no site e dentro da Oficina de fichas. */
 article.lun{--ink:#1c1718;--text-ink:#1c1718;--heading-ink:#1c1718;--number-ink:#1c1718;--muted:#5b5350;--rule:#cfc6bb;--fundo:color-mix(in srgb,var(--lun) 30%,#100e14);--claro:color-mix(in srgb,var(--lun) 45%,#fff);--leve:color-mix(in srgb,var(--lun) 7%,#fff);
  --body-font:"Noto Sans","Segoe UI",sans-serif;--heading-font:"Barlow Semi Condensed",Bahnschrift,sans-serif;--number-font:"Barlow Semi Condensed",Bahnschrift,sans-serif;
