@@ -118,7 +118,41 @@ function criar(C) {
   };
   const limites = n => { const e = n >= 23 ? 22 : n >= 21 ? 20 : n >= 17 ? 18 : n >= 13 ? 16 : 14; return [e, e + 2]; };
 
+  /* O +1 de atributo que vem dentro de uma Característica ou mutação: os atributos que ela aceita. */
+  const SOBE = {};
+  for (const [nome, x] of Object.entries(carac)) {
+    const nomes = Object.values(NOME).join('|'), lista = '(?:' + nomes + ')(?:(?:, | ou )(?:' + nomes + '))*';
+    for (const l of x.h.match(/<li>.*?<\/li>/gs) || []) {
+      const f = l.replace(/<[^>]+>/g, '').trim();
+      if (/\+1 (?:em|no) (?:um )?atributo|sobe \+1/.test(f)) { SOBE[nome] = /com que você conjura/.test(f) ? 'magia' : 'livre'; break; }
+      const m = f.match(new RegExp('\\+1 em (' + lista + ')(?=[.: (]|$)')) || f.match(new RegExp('^(' + lista + ') \\+1\\.$'));
+      if (m) { SOBE[nome] = /usa para conjurar/.test(f) ? 'magia' : ATR.filter(a => m[1].includes(NOME[a])); break; }
+    }
+  }
+  function sobe(h, nome) {
+    const q = SOBE[nome]; if (!q) return [];
+    if (q === 'magia') { const a = magiaDe(h, Object.fromEntries(ATR.map(a => [a, 9])), pbDe(h.nivel))?.atr; return a ? [a] : ['int', 'sab', 'car']; }
+    if (q === 'livre') return /^(Perito|Prodígio)$/.test(nome) ? ATR.filter(a => a !== h.pred && !(h.nivel >= 10 && a === h.pred2)) : ATR;
+    return q;
+  }
+  /* Onde entra o +1 de uma escolha de evolução; '' se a pessoa ainda não disse. */
+  function sobeEm(h, x) {
+    if (x?.t !== 'car') return '';
+    const l = sobe(h, x.v);
+    return l.includes(x.a) ? x.a : l.length === 1 ? l[0] : x.v === 'Resiliente' && h.resExtra.length === 1 ? h.resExtra[0] : '';
+  }
+  /* O +1 vale só na primeira vez que a Característica é pega. */
+  function ganhos(h) {
+    const vistas = new Set(), out = [];
+    for (const e of evolucoes(h)) {
+      const x = h.evol[e.id]; if (x?.t !== 'car' || !SOBE[x.v]) continue;
+      out.push({ id: e.id, nome: x.v, a: sobeEm(h, x), mais: !vistas.has(x.v) }); vistas.add(x.v);
+    }
+    return out;
+  }
+
   function atributos(h) {
+    const deCar = ganhos(h).filter(g => g.mais);
     const v = {}, conta = {};
     const p = povos[h.povo];
     for (const a of ATR) {
@@ -126,9 +160,10 @@ function criar(C) {
       if (p) for (const q of p.livre) if (h.mais['m' + q] === a) povo += q;
       let evo = 0;
       for (const e of evolucoes(h)) { const x = h.evol[e.id]; if (x && x.t === 'atr' && x.v === a) evo++; }
-      let t = h.base[a] + povo + evo;
+      const car = deCar.filter(g => g.a === a).length;
+      let t = h.base[a] + povo + evo + car;
       if (h.classe === 'avatar' && h.nivel >= 12) t = Math.max(11, t);
-      v[a] = t; conta[a] = { base: h.base[a], povo, evo };
+      v[a] = t; conta[a] = { base: h.base[a], povo, evo, car };
     }
     return { v, conta };
   }
@@ -330,6 +365,7 @@ function criar(C) {
     if (h.classe === 'ladino' && n >= 15) res.add('sab');
     if (h.classe === 'druida' && n >= 25) res.add('con');
     h.resExtra.forEach(a => res.add(a));
+    for (const g of ganhos(h)) if (g.nome === 'Resiliente' && g.a) res.add(g.a);
     r.res = Object.fromEntries(ATR.map(a => [a, { tem: res.has(a), b: M[a] + (res.has(a) ? pb : 0) }]));
 
     /* carga */
@@ -591,12 +627,13 @@ function criar(C) {
       const L = pr.has(a) ? lp : lc;
       if (r.V[a] > L) r.avisos.push(NOME[a] + ' passou do limite de ' + L + (pr.has(a) ? '.' : '. Só o Predileto vai até ' + lp + '.'));
     }
+    for (const g of ganhos(h)) if (!g.a && (g.mais || g.nome === 'Resiliente')) r.avisos.push('Escolha o atributo de ' + g.nome + ', em Corpo e mente.');
     if (r.saldo < 0) r.avisos.push('Você pôs ' + -r.saldo + (r.saldo < -1 ? ' pontos' : ' ponto') + ' a mais do que tirou.');
     if (r.saldo > 0) r.avisos.push(r.saldo > 1 ? 'Sobram ' + r.saldo + ' pontos de atributo.' : 'Sobra 1 ponto de atributo.');
     if (r.fraquezas.some(f => f.nome === 'Atrofia Severa') && (h.escudo || armaduras[h.armadura]?.cat === 'pesada')) r.avisos.push('Atrofia Severa: sem armadura pesada e sem escudo.');
   }
 
-  return { C, cls, povos, antes, armas, armaduras, magias, carac, tudoCar, slotItem, sub, calc, evolucoes, predLista, limites, opcoesMagia, dominaArma, dominaArmadura,
+  return { C, cls, povos, antes, armas, armaduras, magias, carac, tudoCar, slotItem, sub, calc, evolucoes, sobe, sobeEm, ganhos, predLista, limites, opcoesMagia, dominaArma, dominaArmadura,
     povoPer: h => POVO_PER[h.povo] || {}, povoFer: h => POVO_FER[h.povo] || '' };
 }
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1280,7 +1317,7 @@ function montar(alvo, op) {
       const [lc, lp] = r.limites, pl = R.predLista(h), mexer = todos.has('corpo') || r.saldo;
       let s = abre('Corpo e mente', 'São os seis atributos. ' + (h.auto.base ? 'Já dividimos os pontos para a sua classe: pode seguir.' : 'O número grande é o que você soma no dado.')) + '<div class="lc-atrs' + (mexer ? ' mexe' : '') + '">' +
         ATR.map(a => { const k = r.conta[a], M = r.M[a], L1 = a === h.pred || h.nivel >= 10 && a === h.pred2 ? lp : lc;
-          return '<div class="lc-atr' + (r.V[a] > L1 ? ' passou' : '') + '"><em>' + sinal(M) + '</em><b>' + NOME[a] + ' <i>' + (a === h.pred ? 'Seu forte' : M >= 2 ? 'Muito bom' : M === 1 ? 'Bom' : M >= -1 ? 'Comum' : 'Fraco') + '</i></b>' + (mexer ? '<button type="button" data-a="menos" data-v="' + a + '" aria-label="Tirar de ' + NOME[a] + '"' + (h.base[a] <= 3 ? ' disabled' : '') + '>−</button><strong>' + r.V[a] + '</strong><button type="button" data-a="mais" data-v="' + a + '" aria-label="Pôr em ' + NOME[a] + '"' + (r.V[a] >= L1 ? ' disabled' : '') + '>+</button>' : '') + '<small>' + PARA[a] + (mexer && (k.povo || k.evo) ? '<br>' + [k.povo ? '+' + k.povo + ' do povo' : '', k.evo ? '+' + k.evo + ' de evolução' : ''].filter(Boolean).join(', ') : '') + '</small></div>'; }).join('') + '</div>';
+          return '<div class="lc-atr' + (r.V[a] > L1 ? ' passou' : '') + '"><em>' + sinal(M) + '</em><b>' + NOME[a] + ' <i>' + (a === h.pred ? 'Seu forte' : M >= 2 ? 'Muito bom' : M === 1 ? 'Bom' : M >= -1 ? 'Comum' : 'Fraco') + '</i></b>' + (mexer ? '<button type="button" data-a="menos" data-v="' + a + '" aria-label="Tirar de ' + NOME[a] + '"' + (h.base[a] <= 3 ? ' disabled' : '') + '>−</button><strong>' + r.V[a] + '</strong><button type="button" data-a="mais" data-v="' + a + '" aria-label="Pôr em ' + NOME[a] + '"' + (r.V[a] >= L1 ? ' disabled' : '') + '>+</button>' : '') + '<small>' + PARA[a] + (mexer && (k.povo || k.evo || k.car) ? '<br>' + [k.povo ? '+' + k.povo + ' do povo' : '', k.evo ? '+' + k.evo + ' de evolução' : '', k.car ? '+' + k.car + ' de Característica' : ''].filter(Boolean).join(', ') : '') + '</small></div>'; }).join('') + '</div>';
       if (mexer) {
         s += '<p class="lc-saldo' + (r.saldo ? ' falta' : '') + '">' + (r.saldo > 0 ? 'Sobram ' + r.saldo + ' para pôr em outro atributo.' : r.saldo < 0 ? 'Faltam tirar ' + -r.saldo + ' de algum atributo.' : 'As trocas fecham.') + '</p><p class="lc-dica">Todos começam em 9. Para pôr um ponto em um, tire de outro. Cada um vai até ' + lc + ', e o seu forte até ' + lp + '. A cada 2 pontos acima de 10, você soma mais 1 no dado.</p><div class="lc-linha">';
         if (pl.length) s += '<label class="lc-campo curto"><span>Seu forte (Predileto)</span>' + sel('pred', h.pred, pl.map(a => [a, NOME[a]]), 'Escolha') + '</label>';
@@ -1297,8 +1334,9 @@ function montar(alvo, op) {
           const at = '<optgroup label="Atributo">' + ATR.map(a => '<option value="atr:' + a + '"' + (x.t === 'atr' && x.v === a ? ' selected' : '') + '>+1 ' + NOME[a] + '</option>').join('') + '</optgroup>';
           const g = (rot, l) => '<optgroup label="' + rot + '">' + l.map(c => '<option value="car:' + esc(c.nome) + '"' + (x.t === 'car' && x.v === c.nome ? ' selected' : '') + '>' + esc(c.nome) + '</option>').join('') + '</optgroup>';
           const sem = r.povo ? semAcento(r.povo.nome.split(' ')[0]).slice(0, 5) : '~', dp = [...C.dosPovos, ...C.mutacoes].filter(c => semAcento(c.pre).includes(sem) || !c.pre);
-          const c = x.t === 'car' && R.carac[x.v];
-          return '<label class="lc-campo"><span>Nível ' + e.n + '</span><select data-ev="' + e.id + '"><option value="">Escolha</option>' + (e.tipo !== 'car' ? at : '') + (e.tipo !== 'atr' ? g('Características', C.caracteristicas) + (dp.length ? g('Do seu povo', dp) : '') : '') + '</select></label>' + (c ? gaveta('e' + e.id, 'Ler ' + esc(c.nome) + (c.pre && c.pre !== 'Nenhum.' ? '<small> Pede: ' + esc(c.pre) + '</small>' : ''), c.h) : ''); }).join('');
+          const c = x.t === 'car' && R.carac[x.v], g1 = R.ganhos(h).find(y => y.id === e.id), op1 = g1 && (g1.mais || g1.nome === 'Resiliente') ? R.sobe(h, x.v) : [];
+          const onde = !op1.length ? '' : op1.length === 1 ? '<p class="lc-dica">+1 em ' + NOME[op1[0]] + ', já somado.</p>' : '<label class="lc-campo"><span>' + (x.v === 'Resiliente' ? g1.mais ? '+1 e resistência em' : 'Resistência em' : '+1 em') + '</span>' + sel('evol.' + e.id + '.a', g1.a, op1.map(a => [a, NOME[a]]), 'Escolha') + '</label>';
+          return '<label class="lc-campo"><span>Nível ' + e.n + '</span><select data-ev="' + e.id + '"><option value="">Escolha</option>' + (e.tipo !== 'car' ? at : '') + (e.tipo !== 'atr' ? g('Características', C.caracteristicas) + (dp.length ? g('Do seu povo', dp) : '') : '') + '</select></label>' + onde + (c ? gaveta('e' + e.id, 'Ler ' + esc(c.nome) + (c.pre && c.pre !== 'Nenhum.' ? '<small> Pede: ' + esc(c.pre) + '</small>' : ''), c.h) : ''); }).join('');
       }
       return s;
     },
@@ -1403,7 +1441,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
           b('CA', r.ca, esc(r.caDe), 'ca') + b('Iniciativa', sinal(r.ini), 'Destreza ' + sinal(r.M.des), 'ini') + b('Deslocamento', r.desl, r.desl2 || 'do povo', 'desl') +
           b('Percepção passiva', r.passiva, '10 e o bônus de Percepção') + b('Bônus de Proficiência', '+' + r.pb, 'nível ' + h.nivel) +
           (r.magia ? b('CD de magia', r.magia.cd, '8, PB e ' + NOME[r.magia.atr], 'cd') + (r.magia.pm ? b('PM', r.magia.pm, 'pela tabela', 'pm') : '') : '') + b('Ataques', r.ataques.map(a => sinal(a.ataque))[0], esc(r.ataques[0]?.nome || ''), 'ataque') + '</div>' +
-          '<p class="lc-dica">Ganhou proficiência em outra resistência, como na Característica Resiliente? Marque aqui.</p><div class="lc-chips">' + ATR.map(a => chip(h.resExtra.includes(a) || r.res[a].tem, 'resExtra', a, NOME[a] + ' ' + sinal(r.res[a].b), r.res[a].tem && !h.resExtra.includes(a))).join('') + '</div>');
+          '<p class="lc-dica">Ganhou proficiência em outra resistência, por um item ou um acordo com o Mestre? Marque aqui. A de Resiliente já entra sozinha.</p><div class="lc-chips">' + ATR.map(a => chip(h.resExtra.includes(a) || r.res[a].tem, 'resExtra', a, NOME[a] + ' ' + sinal(r.res[a].b), r.res[a].tem && !h.resExtra.includes(a))).join('') + '</div>');
     },
   };
   const falta = (k, t) => abre(t, 'Escolha primeiro a sua classe.') + '<button type="button" class="lc-bt forte" data-a="passo" data-v="classe">Escolher a classe</button>';
@@ -1554,6 +1592,13 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     for (const i of k.i || []) { const [n, s] = Array.isArray(i) ? i : [i, slot(i)]; h.itens.push({ nome: n, s, q: 1, de: 'kit' }); }
     const p = C.pacotes.find(x => x.nome === k.p); h.itens.push({ nome: 'Pacote de ' + p.nome.toLowerCase(), tem: p.tem, s: 2, q: 1, de: 'kit' });
   }
+  /* sugere onde entra o +1 da Característica: o Predileto, se couber; em Resiliente, uma resistência que falta */
+  function melhor(id, n) {
+    const l = R.sobe(h, n.v); if (n.t !== 'car' || l.length < 2) return;
+    const x = R.calc(h), cabe = a => x.V[a] < (a === h.pred || h.nivel >= 10 && a === h.pred2 ? x.limites[1] : x.limites[0]);
+    const ordem = [...(n.v === 'Resiliente' ? [] : [h.pred, h.pred2]), 'con', 'sab', 'des', 'for', 'car', 'int'].filter(a => l.includes(a) && !(n.v === 'Resiliente' && x.res[a].tem));
+    n.a = ordem.find(cabe) || ordem[0] || l[0];
+  }
   function sugerir() {
     for (const a of ATR) h.base[a] = 9;
     const pl = R.predLista(h); if (!pl.includes(h.pred)) h.pred = pl[0] || '';
@@ -1668,13 +1713,13 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     if (t.matches('.lc-img')) { const a = t.files[0]; t.value = ''; if (a) entra(a); return; }
     if (t.dataset.pg) { const k = t.dataset.pg; h.pag[k] = { junto: true, fora: false }[t.value] ?? (k === 'notas' ? +t.value : t.value); gravar(); tela(); return; }
     if (t.dataset.im) { gravar(); desenhar(); return; }
-    if (t.dataset.ev) { if (t.value) { const i = t.value.indexOf(':'); h.evol[t.dataset.ev] = { t: t.value.slice(0, i), v: t.value.slice(i + 1) }; } else delete h.evol[t.dataset.ev]; }
+    if (t.dataset.ev) { if (t.value) { const i = t.value.indexOf(':'); const n = h.evol[t.dataset.ev] = { t: t.value.slice(0, i), v: t.value.slice(i + 1) }; melhor(t.dataset.ev, n); } else delete h.evol[t.dataset.ev]; }
     else if (t.dataset.add === 'arma') h.armas.push({ nome: t.value, q: 1 });
     else if (t.dataset.add === 'item') { const g = t.value[0], n = t.value.slice(2); const p = g === 'p' && C.pacotes.find(x => x.nome === n); h.itens.push(p ? { nome: 'Pacote de ' + n.toLowerCase(), tem: p.tem, s: 2, q: 1 } : { nome: g === 'f' && !/^(Instr|Jogo)/.test(n) ? 'Ferramentas: ' + n.toLowerCase() : n, s: R.slotItem[n] ?? 1, q: 1 }); }
     else if (t.dataset.k) troca(t.dataset.k, t.dataset.k === 'nivel' ? +t.value : t.value);
     else if (t.dataset.n) troca(t.dataset.n, t.value === '' ? (t.dataset.n === 'ouro' ? null : 0) : +t.value);
     else return;
-    meu(t.dataset.ev ? 'evol' : t.dataset.add || t.dataset.k === 'armadura' ? 'kit' : /^(pred|pred2|foco|mais)/.test(t.dataset.k || '') ? 'base' : t.dataset.k === 'perPovo' ? 'per' : t.dataset.n === 'ouro' ? 'ouro' : '');
+    meu(t.dataset.ev ? 'evol' : t.dataset.add || t.dataset.k === 'armadura' ? 'kit' : /^evol/.test(t.dataset.k || '') ? 'evol' : /^(pred|pred2|foco|mais)/.test(t.dataset.k || '') ? 'base' : t.dataset.k === 'perPovo' ? 'per' : t.dataset.n === 'ouro' ? 'ouro' : '');
     if (t.dataset.k === 'nivel' && h.auto.evol) h.evol = {};
     completar(); gravar(); tela([t.dataset.k, '']);
   });

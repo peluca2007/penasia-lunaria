@@ -11,16 +11,16 @@
 /* mesmo tema claro ou escuro que o leitor escolheu no livro */
 try { const t = (JSON.parse(localStorage.getItem('lunaria-leitor')) || {}).tema; if (t === 'dark' || !t && matchMedia('(prefers-color-scheme:dark)').matches) document.documentElement.dataset.lc = 'escuro'; } catch (e) {}
 </script>
-<link rel="stylesheet" href="ficha.css?v=cdbfaddf">
+<link rel="stylesheet" href="ficha.css?v=78df6a7f">
 <style>body{margin:0;background:#faf8f4}html[data-lc=escuro] body{background:#121015;color:#ece6df}</style>
 </head>
 <body>
 <div id="criador"><p style="font:17px sans-serif;padding:40px;text-align:center">Abrindo o livro…</p></div>
 <noscript>Esta página precisa de JavaScript.</noscript>
-<script src="ficha.js?v=cdbfaddf"></script>
+<script src="ficha.js?v=78df6a7f"></script>
 <script>
 (async () => {
-  const alvo = document.getElementById('criador'), v = '?v=cdbfaddf';
+  const alvo = document.getElementById('criador'), v = '?v=78df6a7f';
   const json = u => fetch(u + v).then(r => { if (!r.ok) throw r.status; return r.json(); });
   try {
     const [catalogo, artes, desenhos] = await Promise.all([json('catalogo.json'), json('artes.json'), json('desenhos.json')]);
