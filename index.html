@@ -584,7 +584,7 @@ async function busca(){
   const ts=limpa($('q').value.normalize('NFC').trim()).split(/\s+/).filter(Boolean),R=$('res'),eu=++vez;
   if(ts.join('').length<2){R.innerHTML='<p>Escreva o que procura. Não precisa de acento.</p>';return}
   if(!base_){R.innerHTML='<p>Abrindo a busca…</p>';
-    try{const d=await pega('busca');base_=d.map(o=>({...o,nt:limpa(o.t),nx:limpa(o.x)}))}catch{R.innerHTML='<p>A busca não abriu. Feche e tente de novo.</p>';return}
+    try{const d=await pega('busca');base_=d.map(o=>({...o,nt:limpa(o.t+(o.a?' · '+o.a:'')),na:o.a?limpa(o.a):'',nt1:limpa(o.t),nx:limpa(o.x)}))}catch{R.innerHTML='<p>A busca não abriu. Feche e tente de novo.</p>';return}
     if(eu!==vez)return}
   const f=ts.join(' ');
   const re=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -594,7 +594,7 @@ async function busca(){
     for(const o of base_){let n=0,ok=1,tit=0;
       for(const q of Q){const a=nota(o.nt,q),b=nota(o.nx,q);if(!a&&!b||q.t.length<3&&Math.max(a,b)<3){ok=0;break}n+=[0,4,14,30][a]+b;tit=Math.max(tit,a)}
       if(!ok)continue;
-      if(o.nt===f||SIN[f]?.includes(o.nt))n+=100;else if(o.nt.startsWith(f))n+=25;if(o.nx.includes(f))n+=3;
+      if(o.nt1===f||o.na===f||SIN[f]?.some(x=>x===o.nt1||x===o.na))n+=100;else if(o.nt.startsWith(f))n+=25;if(o.nx.includes(f))n+=3;
       if(o.b)n+=tit>1?25:3;
       A.push([n,o])}
     return A;
@@ -610,7 +610,7 @@ async function busca(){
   R.innerHTML=`<p>${perto?`Mostrando “${esc(perto)}”. `:''}${A.length?A.length+(A.length>1?' resultados':' resultado'):'Nada encontrado. Tente uma palavra mais curta.'}</p>`+A.slice(0,lim).map(([,o])=>{
     let i=o.nx.indexOf(ts.join(' '));if(i<0)i=Math.min(...ts.map(t=>o.nx.indexOf(t)).filter(x=>x>=0));if(!isFinite(i))i=0;
     let a=Math.max(0,i-60);if(a)a=o.x.indexOf(' ',a)+1||a;const c=o.x.slice(a,a+190);
-    return`<a href="#${esc(o.i)}" data-p="${+o.p}"><b>${marca(o.t,ts)}</b><small>${o.k?esc(o.k)+' · ':''}${esc(I.secoes[o.s]?.t||'')}, página ${imp(o.p)}</small><span>${a?'…':''}${marca(c,ts)}${a+190<o.x.length?'…':''}</span></a>`}).join('')+(A.length>lim?'<button id="mais">Mostrar mais</button>':'');
+    return`<a href="#${esc(o.i)}" data-p="${+o.p}"><b>${marca(o.t,ts)}</b><small>${o.a&&(SIN[ts.join(' ')]||ts).some(t=>limpa(o.a).includes(t))?'antes '+marca(o.a,ts)+' · ':''}${o.k?esc(o.k)+' · ':''}${esc(I.secoes[o.s]?.t||'')}, página ${imp(o.p)}</small><span>${a?'…':''}${marca(c,ts)}${a+190<o.x.length?'…':''}</span></a>`}).join('')+(A.length>lim?'<button id="mais">Mostrar mais</button>':'');
   if($('mais'))$('mais').onclick=()=>{lim+=60;busca()};
 }
 let tB;$('q').oninput=()=>{lim=40;clearTimeout(tB);tB=setTimeout(()=>{$('res').scrollTop=0;busca()},130)};
