@@ -79,7 +79,7 @@ const ESTILO_NIVEL = { guerreiro: 1, paladino: 1, patrulheiro: 2, avatar: 3 };
 function novo() {
   return { v: 1, nome: '', jogador: '', frase: '', nivel: 1, classe: '', sub: '', povo: '', mais: {}, marca: '', astral: null,
     ante: '', base: { for: 9, des: 9, con: 9, int: 9, sab: 9, car: 9 }, pred: '', pred2: '', evol: {}, per: [], perLivres: [], perPovo: '',
-    esp: [], foco: '', resEsc: '', resExtra: [], estilo: '', armas: [], armadura: '', escudo: false, itens: [], ouroDado: null, ouro: null,
+    esp: [], foco: '', ascensao: '', resEsc: '', resExtra: [], estilo: '', armas: [], armadura: '', escudo: false, itens: [], ouroDado: null, ouro: null,
     truques: [], magias: [], grimorio: [], ferramentas: '', idiomas: '', resposta: '',
     divida: { quem: '', quita: '', nunca: '' }, aparencia: '', notas: '', poderes: [], fora: [], foto: '', cor: '',
     extra: { pv: 0, ca: 0, ini: 0, desl: 0, ataque: 0, cd: 0, pm: 0 } };
@@ -106,6 +106,8 @@ function criar(C) {
       const dupla = (n === 6 || n === 14) && /^(guerreiro|paladino)$/.test(h.classe) || n === 10 && /^(ladino|patrulheiro)$/.test(h.classe);
       if (dupla) out.push({ id: n + 'a', n, tipo: 'atr' }, { id: n + 'b', n, tipo: 'car' });
       else if (n % 2 === 0) out.push({ id: n + 'a', n, tipo: 'livre' });
+      /* Crescer para os Lados: três atributos diferentes, ou uma Característica */
+      if (h.classe === 'avatar' && (n === 4 || n === 8) && h.evol[n + 'a']?.t !== 'car') out.push({ id: n + 'b', n, tipo: 'atr' }, { id: n + 'c', n, tipo: 'atr' });
       if (h.classe === 'avatar' && (n === 3 || n === 7)) out.push({ id: n + 'x', n, tipo: 'atr' }, { id: n + 'y', n, tipo: 'atr' });
     }
     return out;
@@ -151,7 +153,30 @@ function criar(C) {
     return out;
   }
 
+  /* Atributo que vem de poder de classe. alem: quanto pode passar do limite do nível; ate: o máximo que o poder permite. */
+  function deClasse(h) {
+    const n = h.nivel, out = [], poe = (a, mais, o) => a && out.push({ a, mais, ...o });
+    if (h.classe === 'barbaro') for (const a of ['for', 'con']) {
+      if (n >= 20) poe(a, 1, { alem: 1 });
+      if (n >= 25) poe(a, 2, { ate: 26 });
+    }
+    if (h.classe === 'andarilho-do-vazio' && n >= 21) {
+      const v = sub(h)?.ancora;
+      for (const a of ['con', v === 'con' ? h.ascensao : v]) poe(a, 4, { alem: 4, ate: 26 });
+    }
+    if (h.classe === 'bruxo' && n >= 23 && h.opcoes?.assimilacao?.[0] === 'Vigor do Pacto') poe('con', 2, { dentro: 1 });
+    return out;
+  }
+  const ehPred = (h, a) => a === h.pred || h.nivel >= 10 && a === h.pred2;
+  /* o máximo deste atributo neste nível, já com o que os poderes de classe deixam passar */
+  function teto(h, a) {
+    let L = limites(h.nivel)[ehPred(h, a) ? 1 : 0];
+    for (const g of deClasse(h)) if (g.a === a) L = g.alem ? Math.min(g.ate || 99, L + g.alem) : g.ate || L;
+    return L;
+  }
+
   function atributos(h) {
+    const poderes = deClasse(h);
     const deCar = ganhos(h).filter(g => g.mais);
     const v = {}, conta = {};
     const p = povos[h.povo];
@@ -163,7 +188,9 @@ function criar(C) {
       const car = deCar.filter(g => g.a === a).length;
       let t = h.base[a] + povo + evo + car;
       if (h.classe === 'avatar' && h.nivel >= 12) t = Math.max(11, t);
-      v[a] = t; conta[a] = { base: h.base[a], povo, evo, car };
+      const antes = t;
+      for (const g of poderes) if (g.a === a) t = Math.max(t, Math.min(g.ate || (g.dentro ? teto(h, a) : 99), t + g.mais));
+      v[a] = t; conta[a] = { base: h.base[a], povo, evo, car, poder: t - antes };
     }
     return { v, conta };
   }
@@ -382,6 +409,7 @@ function criar(C) {
     if (h.classe === 'barbaro' && arm?.cat !== 'pesada') d += n >= 13 ? 6 : n >= 5 ? 3 : 0;
     if (h.classe === 'monge' && !arm && !h.escudo) d += parseFloat(String(T['sem-armadura'] || '').replace(/[^\d,]/g, '').replace(',', '.')) || 0;
     if (car.includes('Mobilidade')) d += 1.5;
+    if (h.classe === 'bruxo' && n >= 23 && h.opcoes?.assimilacao?.[0] === 'Passo do Vazio') d += 3;
     if (arm && +arm.forca && V.for < +arm.forca) { d -= 3; r.avisos.push(arm.nome + ' pede Força ' + arm.forca + ': você anda 3 m a menos.'); }
     if (V.for < 4) d -= 3;
     if (passou > 0) { d -= passou < 4 ? 3 : 6; r.avisos.push('Carga acima do limite: você anda ' + (passou < 4 ? '3' : '6') + ' m a menos.'); }
@@ -491,6 +519,7 @@ function criar(C) {
     infusoes: [...linhasDe('artifice', 'Infusões').filter(l => isNaN(l[0])).map(l => ({ nome: l[0], n: +l[1], t: l[2] })), ...(C.infusoesMais || []).map(l => ({ nome: l[0], n: +l[1], t: l[3] }))],
     invocacoes: (C.invocacoes || []).map(l => ({ nome: l[0], pede: l[1] === '—' ? '' : l[1], n: +(l[1].match(/nível (\d+)/)?.[1] || 1), t: l[2] })),
     marcas: linhasDe('andarilho-do-vazio', 'Marcas do Vazio').map(l => ({ nome: l[1], de: l[0], t: l[2] })),
+    assimilacao: linhasDe('bruxo', 'Assimilação de Patrono').map(l => ({ nome: l[0], t: l[1] })),
     dadiva: [...(cls.bruxo.feitos.find(f => f.nome === 'Dádiva do Pacto')?.h || '').matchAll(/<li><strong>(.*?)\.<\/strong>(.*?)<\/li>/gs)].map(m => ({ nome: m[1], t: texto(m[2]).trim() })),
   })[k];
   /* o que a pessoa escolhe em listas: [chave, título, quantas, opções, ideias para quem não sabe] */
@@ -503,6 +532,7 @@ function criar(C) {
     if (h.classe === 'bruxo' && n >= 3) pe('dadiva', 'Dádiva do Pacto', 1, menuDe('dadiva'), ['Tomo'], 'O presente do patrono.');
     if (h.classe === 'bruxo' && n >= 2) { const D = h.opcoes?.dadiva?.[0] || '';
       pe('invocacoes', 'Invocações Místicas', parseInt(T.invocacoes) || 0, menuDe('invocacoes').filter(o => o.n <= n && !(/Lâmina|Tomo|Corrente|Talismã/.test(o.pede) && !o.pede.includes(D || '~')) && !(/Ganância/.test(o.pede) && h.sub !== 'bruxa-da-ganancia') && !(/Rajada Mística/.test(o.pede) && !h.truques.includes('Rajada Mística'))), ['Rajada Agonizante', 'Olho do Diabo', 'Armadura de Sombras', 'Vigor Emprestado', 'Rajada que Repele', 'Boca Doce'], 'Segredos que você arrancou do pacto.'); }
+    if (h.classe === 'bruxo' && n >= 23) pe('assimilacao', 'Assimilação de Patrono', 1, menuDe('assimilacao'), ['Soberania Arcana'], 'O patrono mora em você agora.');
     if (h.classe === 'andarilho-do-vazio' && n >= 2) { const s = sub(h), a = s && NOME[s.ancora]; if (a) pe('marcas', 'Marcas do Vazio', n >= 19 ? 3 : n >= 7 ? 2 : 1, menuDe('marcas').filter(o => o.de === a), [], 'O que o Vazio mudou em você.'); }
     if (h.classe === 'avatar') for (const k of [6, 9, 10, 11]) if (n >= k) pe('evol' + k, 'Evolução do nível ' + k, 1, EVOL_AV.filter(e => e[0] === k).map(e => ({ nome: e[1], custo: e[2], t: e[3] })), [], 'Uma das duas.');
     return l;
@@ -595,7 +625,7 @@ function criar(C) {
     const esc = escolhas(h);
     if (h.classe === 'feiticeiro' || h.classe === 'avatar') { const s = S.find(x => /feiticaria|adaptacao/.test(x.id)); if (s) for (const e of esc) for (const t of e.tem) { const o = e.ops.find(x => x.nome === t); s.gasta.push({ custo: o.custo, nome: o.nome, t: o.t }); } }
     if (S[0]?.id === 'superioridade') { const e = esc.find(x => x.k === 'manobras'); S[0].gasta = (e?.tem || []).map(t => { const o = e.ops.find(x => x.nome === t); return { nome: o.nome, t: o.t }; }); }
-    const lista = esc.filter(e => /infusoes|invocacoes|marcas|dadiva/.test(e.k) && e.tem.length).map(e => ({ nome: e.nome, l: e.tem.map(t => { const o = e.ops.find(x => x.nome === t); return { nome: o.nome, t: o.t }; }) }));
+    const lista = esc.filter(e => /infusoes|invocacoes|marcas|dadiva|assimilacao/.test(e.k) && e.tem.length).map(e => ({ nome: e.nome, l: e.tem.map(t => { const o = e.ops.find(x => x.nome === t); return { nome: o.nome, t: o.t }; }) }));
     for (const p of h.contadores || []) if (p.nome) (p.q > 0 ? usos.push({ nome: p.nome, q: Math.min(99, +p.q), volta: p.volta || '', num: p.q > 12, de: 'Seu' }) : 0);
     return { principal: S, usos, aliados: al, escolhas: lista, vale: !!(S.length || al.length || lista.length || usos.length > 2) };
   }
@@ -620,20 +650,22 @@ function criar(C) {
   }
 
   function conferir(h, r) {
-    const [lc, lp] = limites(h.nivel), pr = new Set([h.pred, h.nivel >= 10 ? h.pred2 : ''].filter(Boolean));
-    r.limites = [lc, lp];
+    const [, lp] = r.limites = limites(h.nivel);
+    r.teto = Object.fromEntries(ATR.map(a => [a, teto(h, a)]));
     r.saldo = ATR.reduce((s, a) => s + 9 - h.base[a], 0);
     for (const a of ATR) {
-      const L = pr.has(a) ? lp : lc;
-      if (r.V[a] > L) r.avisos.push(NOME[a] + ' passou do limite de ' + L + (pr.has(a) ? '.' : '. Só o Predileto vai até ' + lp + '.'));
+      const L = r.teto[a];
+      if (r.V[a] > L) r.avisos.push(NOME[a] + ' passou do limite de ' + L + (ehPred(h, a) || L >= lp ? '.' : '. Só o Predileto vai até ' + lp + '.'));
     }
     for (const g of ganhos(h)) if (!g.a && (g.mais || g.nome === 'Resiliente')) r.avisos.push('Escolha o atributo de ' + g.nome + ', em Corpo e mente.');
+    for (const e of evolucoes(h)) for (const o of evolucoes(h)) if (h.classe === 'avatar' && /^[3478]$/.test(e.n) && e.n === o.n && e.id < o.id && h.evol[e.id]?.t === 'atr' && h.evol[o.id]?.t === 'atr' && h.evol[e.id].v === h.evol[o.id].v) r.avisos.push('Nível ' + e.n + ': os atributos precisam ser diferentes.');
+    if (h.classe === 'andarilho-do-vazio' && h.nivel >= 21 && r.sub?.ancora === 'con' && !h.ascensao) r.avisos.push('Escolha o segundo atributo da Ascensão Épica, em Corpo e mente.');
     if (r.saldo < 0) r.avisos.push('Você pôs ' + -r.saldo + (r.saldo < -1 ? ' pontos' : ' ponto') + ' a mais do que tirou.');
     if (r.saldo > 0) r.avisos.push(r.saldo > 1 ? 'Sobram ' + r.saldo + ' pontos de atributo.' : 'Sobra 1 ponto de atributo.');
     if (r.fraquezas.some(f => f.nome === 'Atrofia Severa') && (h.escudo || armaduras[h.armadura]?.cat === 'pesada')) r.avisos.push('Atrofia Severa: sem armadura pesada e sem escudo.');
   }
 
-  return { C, cls, povos, antes, armas, armaduras, magias, carac, tudoCar, slotItem, sub, calc, evolucoes, sobe, sobeEm, ganhos, predLista, limites, opcoesMagia, dominaArma, dominaArmadura,
+  return { C, cls, povos, antes, armas, armaduras, magias, carac, tudoCar, slotItem, sub, calc, evolucoes, sobe, sobeEm, ganhos, teto, predLista, limites, opcoesMagia, dominaArma, dominaArmadura,
     povoPer: h => POVO_PER[h.povo] || {}, povoFer: h => POVO_FER[h.povo] || '' };
 }
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -688,7 +720,7 @@ function imagem(h, lugar, A) {
 }
 const quadro = (i, cls = '') => '<div class="lunImg ' + cls + (i.tom ? ' tom-' + i.tom : '') + (i.cabe ? ' cabe' : '') + '"><img class="lunArte" alt="" src="' + i.u + '" style="object-position:' + i.p + (i.z !== 1 ? ';transform:scale(' + i.z + ');transform-origin:' + i.p : '') + '"></div>';
 /* os poderes que têm lista de escolha: escolhida a opção, a lista inteira sai do texto */
-const LISTA = { Maestria: 'manobras', Metamagia: 'metamagia', Infusões: 'infusoes', 'Marcas do Vazio': 'marcas', 'Dádiva do Pacto': 'dadiva' };
+const LISTA = { Maestria: 'manobras', Metamagia: 'metamagia', Infusões: 'infusoes', 'Marcas do Vazio': 'marcas', 'Dádiva do Pacto': 'dadiva', 'Assimilação de Patrono': 'assimilacao' };
 function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 
 /* op: { artes, oficina, textos: 'completo'|'nomes' } ; destino: elemento onde as folhas entram (precisa estar visível para medir) */
@@ -1316,8 +1348,8 @@ function montar(alvo, op) {
       if (!r.classe) return falta('corpo', 'Corpo e mente');
       const [lc, lp] = r.limites, pl = R.predLista(h), mexer = todos.has('corpo') || r.saldo;
       let s = abre('Corpo e mente', 'São os seis atributos. ' + (h.auto.base ? 'Já dividimos os pontos para a sua classe: pode seguir.' : 'O número grande é o que você soma no dado.')) + '<div class="lc-atrs' + (mexer ? ' mexe' : '') + '">' +
-        ATR.map(a => { const k = r.conta[a], M = r.M[a], L1 = a === h.pred || h.nivel >= 10 && a === h.pred2 ? lp : lc;
-          return '<div class="lc-atr' + (r.V[a] > L1 ? ' passou' : '') + '"><em>' + sinal(M) + '</em><b>' + NOME[a] + ' <i>' + (a === h.pred ? 'Seu forte' : M >= 2 ? 'Muito bom' : M === 1 ? 'Bom' : M >= -1 ? 'Comum' : 'Fraco') + '</i></b>' + (mexer ? '<button type="button" data-a="menos" data-v="' + a + '" aria-label="Tirar de ' + NOME[a] + '"' + (h.base[a] <= 3 ? ' disabled' : '') + '>−</button><strong>' + r.V[a] + '</strong><button type="button" data-a="mais" data-v="' + a + '" aria-label="Pôr em ' + NOME[a] + '"' + (r.V[a] >= L1 ? ' disabled' : '') + '>+</button>' : '') + '<small>' + PARA[a] + (mexer && (k.povo || k.evo || k.car) ? '<br>' + [k.povo ? '+' + k.povo + ' do povo' : '', k.evo ? '+' + k.evo + ' de evolução' : '', k.car ? '+' + k.car + ' de Característica' : ''].filter(Boolean).join(', ') : '') + '</small></div>'; }).join('') + '</div>';
+        ATR.map(a => { const k = r.conta[a], M = r.M[a], L1 = r.teto[a];
+          return '<div class="lc-atr' + (r.V[a] > L1 ? ' passou' : '') + '"><em>' + sinal(M) + '</em><b>' + NOME[a] + ' <i>' + (a === h.pred ? 'Seu forte' : M >= 2 ? 'Muito bom' : M === 1 ? 'Bom' : M >= -1 ? 'Comum' : 'Fraco') + '</i></b>' + (mexer ? '<button type="button" data-a="menos" data-v="' + a + '" aria-label="Tirar de ' + NOME[a] + '"' + (h.base[a] <= 3 ? ' disabled' : '') + '>−</button><strong>' + r.V[a] + '</strong><button type="button" data-a="mais" data-v="' + a + '" aria-label="Pôr em ' + NOME[a] + '"' + (r.V[a] >= L1 ? ' disabled' : '') + '>+</button>' : '') + '<small>' + PARA[a] + (mexer && (k.povo || k.evo || k.car || k.poder) ? '<br>' + [k.povo ? '+' + k.povo + ' do povo' : '', k.evo ? '+' + k.evo + ' de evolução' : '', k.car ? '+' + k.car + ' de Característica' : '', k.poder ? '+' + k.poder + ' de poder da classe' : ''].filter(Boolean).join(', ') : '') + '</small></div>'; }).join('') + '</div>';
       if (mexer) {
         s += '<p class="lc-saldo' + (r.saldo ? ' falta' : '') + '">' + (r.saldo > 0 ? 'Sobram ' + r.saldo + ' para pôr em outro atributo.' : r.saldo < 0 ? 'Faltam tirar ' + -r.saldo + ' de algum atributo.' : 'As trocas fecham.') + '</p><p class="lc-dica">Todos começam em 9. Para pôr um ponto em um, tire de outro. Cada um vai até ' + lc + ', e o seu forte até ' + lp + '. A cada 2 pontos acima de 10, você soma mais 1 no dado.</p><div class="lc-linha">';
         if (pl.length) s += '<label class="lc-campo curto"><span>Seu forte (Predileto)</span>' + sel('pred', h.pred, pl.map(a => [a, NOME[a]]), 'Escolha') + '</label>';
@@ -1331,12 +1363,13 @@ function montar(alvo, op) {
       const ev = R.evolucoes(h);
       if (ev.length) {
         s += '<h3>O que você ganhou ao subir de nível</h3><p class="lc-dica">A cada nível par, +1 em um atributo ou uma Característica, que é um poder à parte.</p>' + ev.map(e => { const x = h.evol[e.id] || {};
-          const at = '<optgroup label="Atributo">' + ATR.map(a => '<option value="atr:' + a + '"' + (x.t === 'atr' && x.v === a ? ' selected' : '') + '>+1 ' + NOME[a] + '</option>').join('') + '</optgroup>';
+          const at = '<optgroup label="Atributo">' + ATR.filter(a => !(h.classe === 'avatar' && /^[3478]$/.test(e.n)) || !ev.some(o => o.n === e.n && o.id !== e.id && h.evol[o.id]?.t === 'atr' && h.evol[o.id].v === a)).map(a => '<option value="atr:' + a + '"' + (x.t === 'atr' && x.v === a ? ' selected' : '') + '>+1 ' + NOME[a] + '</option>').join('') + '</optgroup>';
           const g = (rot, l) => '<optgroup label="' + rot + '">' + l.map(c => '<option value="car:' + esc(c.nome) + '"' + (x.t === 'car' && x.v === c.nome ? ' selected' : '') + '>' + esc(c.nome) + '</option>').join('') + '</optgroup>';
           const sem = r.povo ? semAcento(r.povo.nome.split(' ')[0]).slice(0, 5) : '~', dp = [...C.dosPovos, ...C.mutacoes].filter(c => semAcento(c.pre).includes(sem) || !c.pre);
           const c = x.t === 'car' && R.carac[x.v], g1 = R.ganhos(h).find(y => y.id === e.id), op1 = g1 && (g1.mais || g1.nome === 'Resiliente') ? R.sobe(h, x.v) : [];
           const onde = !op1.length ? '' : op1.length === 1 ? '<p class="lc-dica">+1 em ' + NOME[op1[0]] + ', já somado.</p>' : '<label class="lc-campo"><span>' + (x.v === 'Resiliente' ? g1.mais ? '+1 e resistência em' : 'Resistência em' : '+1 em') + '</span>' + sel('evol.' + e.id + '.a', g1.a, op1.map(a => [a, NOME[a]]), 'Escolha') + '</label>';
           return '<label class="lc-campo"><span>Nível ' + e.n + '</span><select data-ev="' + e.id + '"><option value="">Escolha</option>' + (e.tipo !== 'car' ? at : '') + (e.tipo !== 'atr' ? g('Características', C.caracteristicas) + (dp.length ? g('Do seu povo', dp) : '') : '') + '</select></label>' + onde + (c ? gaveta('e' + e.id, 'Ler ' + esc(c.nome) + (c.pre && c.pre !== 'Nenhum.' ? '<small> Pede: ' + esc(c.pre) + '</small>' : ''), c.h) : ''); }).join('');
+        if (h.classe === 'andarilho-do-vazio' && h.nivel >= 21 && r.sub?.ancora === 'con') s += '<label class="lc-campo"><span>Ascensão Épica: +4 em Constituição e em</span>' + sel('ascensao', h.ascensao, ATR.filter(a => a !== 'con').map(a => [a, NOME[a]]), 'Escolha') + '</label>';
       }
       return s;
     },
@@ -1524,7 +1557,8 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     if (A.sub && !h.sub) h.sub = (c.subs.find(s => estrela(c, s)) || c.subs[0]).id;
     if (A.base) { sugerir(); if (h.nivel >= 10 && !h.pred2) h.pred2 = (R.predLista(h).length > 1 ? R.predLista(h) : ATR).find(a => a !== h.pred) || ''; }
     if (h.classe === 'avatar' && !h.resEsc?.length) h.resEsc = ['con', 'sab']; if (h.classe === 'andarilho-do-vazio' && h.sub === 'receptaculo' && !h.resEsc?.length) h.resEsc = ['sab'];
-    if (A.evol) for (const e of R.evolucoes(h)) if (!h.evol[e.id] && e.tipo !== 'car') { const x = R.calc(h), a = [h.pred, h.pred2, 'con', 'des', 'sab', 'for', 'car', 'int'].find(a => a && x.V[a] < (a === h.pred || h.nivel >= 10 && a === h.pred2 ? x.limites[1] : x.limites[0])); if (a) h.evol[e.id] = { t: 'atr', v: a }; }
+    if (A.evol && h.classe === 'andarilho-do-vazio' && R.sub(h)?.ancora === 'con') h.ascensao ||= 'des';
+    if (A.evol) for (const e of R.evolucoes(h)) if (!h.evol[e.id] && e.tipo !== 'car') { const usados = h.classe === 'avatar' && /^[3478]$/.test(e.n) ? R.evolucoes(h).filter(o => o.n === e.n).map(o => h.evol[o.id]?.v) : []; const x = R.calc(h), a = [h.pred, h.pred2, 'con', 'des', 'sab', 'for', 'car', 'int'].find(a => a && !usados.includes(a) && x.V[a] < x.teto[a]); if (a) h.evol[e.id] = { t: 'atr', v: a }; }
     if (h.povo?.startsWith('animal') && !h.marca && A.base) h.marca = String(dado(12));
     if (A.per) {
       const M = R.calc(h).M, val = x => (R.calc0 ||= Object.fromEntries(C.pericias.map(p => [p.nome, p.atr]))) && UTEIS.indexOf(x) - 4 * M[R.calc0[x]], ord = l => l.slice().sort((a, b) => val(a) - val(b));
@@ -1595,7 +1629,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   /* sugere onde entra o +1 da Característica: o Predileto, se couber; em Resiliente, uma resistência que falta */
   function melhor(id, n) {
     const l = R.sobe(h, n.v); if (n.t !== 'car' || l.length < 2) return;
-    const x = R.calc(h), cabe = a => x.V[a] < (a === h.pred || h.nivel >= 10 && a === h.pred2 ? x.limites[1] : x.limites[0]);
+    const x = R.calc(h), cabe = a => x.V[a] < x.teto[a];
     const ordem = [...(n.v === 'Resiliente' ? [] : [h.pred, h.pred2]), 'con', 'sab', 'des', 'for', 'car', 'int'].filter(a => l.includes(a) && !(n.v === 'Resiliente' && x.res[a].tem));
     n.a = ordem.find(cabe) || ordem[0] || l[0];
   }
@@ -1719,7 +1753,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     else if (t.dataset.k) troca(t.dataset.k, t.dataset.k === 'nivel' ? +t.value : t.value);
     else if (t.dataset.n) troca(t.dataset.n, t.value === '' ? (t.dataset.n === 'ouro' ? null : 0) : +t.value);
     else return;
-    meu(t.dataset.ev ? 'evol' : t.dataset.add || t.dataset.k === 'armadura' ? 'kit' : /^evol/.test(t.dataset.k || '') ? 'evol' : /^(pred|pred2|foco|mais)/.test(t.dataset.k || '') ? 'base' : t.dataset.k === 'perPovo' ? 'per' : t.dataset.n === 'ouro' ? 'ouro' : '');
+    meu(t.dataset.ev ? 'evol' : t.dataset.add || t.dataset.k === 'armadura' ? 'kit' : /^(evol|ascensao)/.test(t.dataset.k || '') ? 'evol' : /^(pred|pred2|foco|mais)/.test(t.dataset.k || '') ? 'base' : t.dataset.k === 'perPovo' ? 'per' : t.dataset.n === 'ouro' ? 'ouro' : '');
     if (t.dataset.k === 'nivel' && h.auto.evol) h.evol = {};
     completar(); gravar(); tela([t.dataset.k, '']);
   });
