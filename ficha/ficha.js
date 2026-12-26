@@ -372,7 +372,6 @@ function criar(C) {
       if (car.includes('Couro Dracônico')) ops.push(['Couro Dracônico', 13 + M.des, 1]);
     }
     const melhor = ops.map(([a, b, e]) => [a, b + (e ? esc : 0)]).sort((a, b) => b[1] - a[1])[0];
-    if (h.classe === 'monge' && h.sub === 'punho-das-cinzas' && n >= 14) melhor[1] += 2;
     r.ca = melhor[1] + (x.ca || 0); r.caDe = melhor[0] + (h.escudo ? ' e escudo' : '');
     if (cas && h.armadura) r.avisos.push('Tortuga não veste armadura. A CA dele é a do casco.');
     if (arm && !dominaArmadura(h, arm)) r.avisos.push('Sua classe não domina ' + arm.nome + ': Desvantagem em ataques, testes de Força e Destreza, e nada de magia.');
@@ -433,7 +432,7 @@ function criar(C) {
       if (o.dist && estN === 'Arqueria') at += 2;
       if (estN === 'Duelo' && !o.dist && !o.nat && !o.duas) b += 2;
       if (o.fixo) b = 0;
-      r.ataques.push({ nome, atr: a, ataque: at, dano: soma(dd, b) + (o.vers ? ' (' + soma(o.vers, b) + ' com duas mãos)' : ''), tipo, prop: o.prop || '', q: o.q, dom: o.dom !== false });
+      r.ataques.push({ nome, atr: a, ataque: at, dano: soma(dd, b) + (o.vers ? ' (' + soma(o.vers, b) + ' com duas mãos)' : ''), tipo, prop: o.prop || '', q: o.q, dom: o.dom !== false, ligado: !!o.ligado });
     };
     for (const a of h.armas) {
       const w = armas[a.nome];
@@ -451,6 +450,9 @@ function criar(C) {
     else if (nat) golpe(nat[0], nat[1], nat[2], nat[3], { nat: 1, prop: 'Desarmado' });
     else if (estN === 'Ataque Desarmado') golpe('Soco', '1d6', 'Concussão', ['for'], { nat: 1, vers: h.escudo ? '' : '1d8' });
     else r.ataques.push({ nome: 'Desarmado', atr: 'for', ataque: M.for + pb, dano: String(Math.max(0, 1 + M.for)), tipo: 'Concussão', prop: '', dom: true });
+
+    /* Espírito do Exílio: a segunda linha do soco, só com o espírito ativo */
+    if (monge && h.sub === 'punho-das-cinzas' && n >= 3) golpe('Golpe com o espírito', nat && lados(nat[1]) > lados(dm) ? nat[1] : dm, (h.opcoes?.elemento?.[0] || 'Seu elemento') + ' ou Concussão', ['for', 'des', 'sab'], { nat: 1, prop: 'Espírito ativo, 3 m', ligado: 1 });
 
     r.magia = magiaDe(h, V, pb);
     r.poderes = habilidades(h);
@@ -486,7 +488,7 @@ function criar(C) {
   /* linhas "No que gasta": [nível, custo, nome, o que faz] */
   const GASTA = {
     monge: [[2, 1, 'Rajada de Golpes', 'Depois de atacar, dois golpes desarmados como Ação Bônus.'], [2, 1, 'Defesa Paciente', 'Ação Bônus: Esquivar.'], [2, 1, 'Passo do Vento', 'Ação Bônus: Correr ou Desengajar. O salto dobra.'], [3, 1, 'Apanhar Projétil', 'Pegou o projétil no ar? Devolva: ataque a até 18 m.'], [5, 1, 'Ataque Atordoante', 'Ao acertar, uma vez por turno: testa Constituição ou fica Atordoado.'], [14, 2, 'Alma de Diamante', 'Role de novo uma resistência que falhou, uma vez por rodada.'], [25, 10, 'Nirvana', 'Ação Bônus, 1 minuto. Uma vez por descanso longo.']],
-    'punho-das-cinzas': [[3, 1, 'Espírito de Brasa', 'Ação Bônus: 10 minutos com o espírito de fogo e cinza.'], [14, 5, 'Todos os Banidos', 'Ação Bônus: +2 na CA e um golpe a mais, por 10 minutos.']],
+    'punho-das-cinzas': [[3, 1, 'Espírito do Exílio', 'Ação Bônus: 10 minutos com o espírito. Inimigos a até 3 m testam Destreza ou sofrem 2 dados do seu elemento.'], [14, 5, 'Todos os Banidos', 'Ação Bônus, espírito ativo: +2 na CA e um golpe a mais, por 10 minutos.']],
     'passo-da-sombra': [[3, 2, 'Artes de Sombra', 'Escuridão, Passos sem Pegadas, Silêncio ou Visão no Escuro, sem PM.']],
     'sonho-acordado': [[10, 2, 'Bocejo', 'Ação Bônus: até 3 criaturas a até 9 m testam Sabedoria.'], [14, 2, 'O Sonho Luta por Mim', 'Anule a Desvantagem de uma rolagem sua.']],
     'quatro-espiritos': [[3, 1, 'Golpe dos Espíritos', 'Ao acertar: um dado de Artes Marciais a mais e o efeito do espírito.'], [10, 3, 'Voz Alta', 'Ação: cone de 9 m ou esfera de 6 m, 5 dados de Artes Marciais.']],
@@ -519,6 +521,7 @@ function criar(C) {
     infusoes: [...linhasDe('artifice', 'Infusões').filter(l => isNaN(l[0])).map(l => ({ nome: l[0], n: +l[1], t: l[2] })), ...(C.infusoesMais || []).map(l => ({ nome: l[0], n: +l[1], t: l[3] }))],
     invocacoes: (C.invocacoes || []).map(l => ({ nome: l[0], pede: l[1] === '—' ? '' : l[1], n: +(l[1].match(/nível (\d+)/)?.[1] || 1), t: l[2] })),
     marcas: linhasDe('andarilho-do-vazio', 'Marcas do Vazio').map(l => ({ nome: l[1], de: l[0], t: l[2] })),
+    elemento: linhasDe('monge', 'Espírito do Exílio', 'punho-das-cinzas').map(l => ({ nome: l[0], t: l[1] + '. ' + l[2] })),
     assimilacao: linhasDe('bruxo', 'Assimilação de Patrono').map(l => ({ nome: l[0], t: l[1] })),
     dadiva: [...(cls.bruxo.feitos.find(f => f.nome === 'Dádiva do Pacto')?.h || '').matchAll(/<li><strong>(.*?)\.<\/strong>(.*?)<\/li>/gs)].map(m => ({ nome: m[1], t: texto(m[2]).trim() })),
   })[k];
@@ -527,6 +530,7 @@ function criar(C) {
     const n = h.nivel, l = [], T = cls[h.classe]?.tabela?.[n - 1] || {};
     const pe = (k, nome, q, ops, boas, dica) => { if (q > 0 && ops.length) l.push({ k, nome, q, ops, boas, dica, tem: (h.opcoes?.[k] || []).filter(x => ops.some(o => o.nome === x)) }); };
     if (h.sub === 'mestre-das-manobras' && n >= 3) pe('manobras', 'Manobras', ate(n, [[5, 3], [9, 5], [13, 7], [25, 9]]), menuDe('manobras'), ['Rasteira', 'Aparar', 'Mira Fria', 'Abrir a Guarda', 'Contragolpe'], 'Golpes que gastam um Dado de Superioridade.');
+    if (h.sub === 'punho-das-cinzas' && n >= 3) pe('elemento', 'Elemento do espírito', 1, menuDe('elemento'), ['Fogo'], 'De que são feitos os braços que lutam com você. Esta escolha não muda.');
     if (h.classe === 'feiticeiro' && n >= 3) pe('metamagia', 'Metamagia', ate(n, [[9, 2], [16, 3], [25, 4]]), menuDe('metamagia').filter(o => o.n <= n), ['Magia Acelerada', 'Magia Potente', 'Magia Dupla', 'Magia Cuidadosa'], 'Jeitos de torcer uma magia. Gastam Pontos de Feitiçaria.');
     if (h.classe === 'artifice' && n >= 2) pe('infusoes', 'Infusões', ate(n, [[5, 4], [9, 6], [13, 8], [17, 10], [20, 12], [22, 13], [24, 14], [25, 15]]), menuDe('infusoes').filter(o => o.n <= n), ['Defesa Melhorada', 'Arma Melhorada', 'Bolsa Funda', 'Foco Melhorado'], 'O que você sabe pôr em um objeto comum.');
     if (h.classe === 'bruxo' && n >= 3) pe('dadiva', 'Dádiva do Pacto', 1, menuDe('dadiva'), ['Tomo'], 'O presente do patrono.');
@@ -625,7 +629,7 @@ function criar(C) {
     const esc = escolhas(h);
     if (h.classe === 'feiticeiro' || h.classe === 'avatar') { const s = S.find(x => /feiticaria|adaptacao/.test(x.id)); if (s) for (const e of esc) for (const t of e.tem) { const o = e.ops.find(x => x.nome === t); s.gasta.push({ custo: o.custo, nome: o.nome, t: o.t }); } }
     if (S[0]?.id === 'superioridade') { const e = esc.find(x => x.k === 'manobras'); S[0].gasta = (e?.tem || []).map(t => { const o = e.ops.find(x => x.nome === t); return { nome: o.nome, t: o.t }; }); }
-    const lista = esc.filter(e => /infusoes|invocacoes|marcas|dadiva|assimilacao/.test(e.k) && e.tem.length).map(e => ({ nome: e.nome, l: e.tem.map(t => { const o = e.ops.find(x => x.nome === t); return { nome: o.nome, t: o.t }; }) }));
+    const lista = esc.filter(e => /infusoes|invocacoes|marcas|dadiva|assimilacao|elemento/.test(e.k) && e.tem.length).map(e => ({ nome: e.nome, l: e.tem.map(t => { const o = e.ops.find(x => x.nome === t); return { nome: o.nome, t: o.t }; }) }));
     for (const p of h.contadores || []) if (p.nome) (p.q > 0 ? usos.push({ nome: p.nome, q: Math.min(99, +p.q), volta: p.volta || '', num: p.q > 12, de: 'Seu' }) : 0);
     return { principal: S, usos, aliados: al, escolhas: lista, vale: !!(S.length || al.length || lista.length || usos.length > 2) };
   }
@@ -660,6 +664,7 @@ function criar(C) {
     for (const g of ganhos(h)) if (!g.a && (g.mais || g.nome === 'Resiliente')) r.avisos.push('Escolha o atributo de ' + g.nome + ', em Corpo e mente.');
     for (const e of evolucoes(h)) for (const o of evolucoes(h)) if (h.classe === 'avatar' && /^[3478]$/.test(e.n) && e.n === o.n && e.id < o.id && h.evol[e.id]?.t === 'atr' && h.evol[o.id]?.t === 'atr' && h.evol[e.id].v === h.evol[o.id].v) r.avisos.push('Nível ' + e.n + ': os atributos precisam ser diferentes.');
     if (h.classe === 'andarilho-do-vazio' && h.nivel >= 21 && r.sub?.ancora === 'con' && !h.ascensao) r.avisos.push('Escolha o segundo atributo da Ascensão Épica, em Corpo e mente.');
+    if (h.sub === 'punho-das-cinzas' && h.nivel >= 3 && !h.opcoes?.elemento?.length) r.avisos.push('Escolha o elemento do espírito, em Escolhas.');
     if (r.saldo < 0) r.avisos.push('Você pôs ' + -r.saldo + (r.saldo < -1 ? ' pontos' : ' ponto') + ' a mais do que tirou.');
     if (r.saldo > 0) r.avisos.push(r.saldo > 1 ? 'Sobram ' + r.saldo + ' pontos de atributo.' : 'Sobra 1 ponto de atributo.');
     if (r.fraquezas.some(f => f.nome === 'Atrofia Severa') && (h.escudo || armaduras[h.armadura]?.cat === 'pesada')) r.avisos.push('Atrofia Severa: sem armadura pesada e sem escudo.');
@@ -693,7 +698,7 @@ const FIO = '<svg class="lunFio" viewBox="0 0 310 10" preserveAspectRatio="none"
 /* desenhos a bico de pena (desenhos.py): p = papel, t = cor clara, i = tinta */
 const peca = (D, k, cls = '') => { const q = D?.[k]; return q ? '<svg class="lunPeca ' + cls + '" viewBox="0 0 ' + q.v[0] * 20 + ' ' + q.v[1] * 20 + '" aria-hidden="true">' + (q.p ? '<path class="p" d="' + q.p + '"/>' : '') + (q.t ? '<path class="t" d="' + q.t + '"/>' : '') + '<path class="i" d="' + q.i + '"/></svg>' : ''; };
 const semTom = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const ARMA = [[/desarmad|punho|soco|cascos/, 'punho'], [/garra|mordida|presa|chifre|cauda|bico/, 'garra'], [/besta/, 'besta'], [/arco/, 'arco'], [/adaga|punhal|kunai/, 'adaga'], [/picareta/, 'picareta'], [/foice/, 'foice'], [/machad/, 'machado'], [/chicote/, 'chicote'], [/dardo|funda|zarabatana/, 'dardo'], [/lanca|azagaia|tridente|alabarda|glaive|pique/, 'lanca'], [/bordao|cajado/, 'bordao'], [/maca|martelo|mangual|clava|malho|estrela/, 'martelo'], [/escudo/, 'escudo']];
+const ARMA = [[/desarmad|punho|soco|cascos|golpe com o espirito/, 'punho'], [/garra|mordida|presa|chifre|cauda|bico/, 'garra'], [/besta/, 'besta'], [/arco/, 'arco'], [/adaga|punhal|kunai/, 'adaga'], [/picareta/, 'picareta'], [/foice/, 'foice'], [/machad/, 'machado'], [/chicote/, 'chicote'], [/dardo|funda|zarabatana/, 'dardo'], [/lanca|azagaia|tridente|alabarda|glaive|pique/, 'lanca'], [/bordao|cajado/, 'bordao'], [/maca|martelo|mangual|clava|malho|estrela/, 'martelo'], [/escudo/, 'escudo']];
 const armaDe = n => { const x = semTom(n); return 'arma/' + (ARMA.find(([r]) => r.test(x))?.[1] || 'espada'); };
 /* o desenho da magia sai do nome dela e, se o nome não disser, do texto */
 const MAGIA = [[/cura|vida|restaur|bencao|heroismo|cordial/, 'cura'], [/fogo|chama|flamej|incend|queima|brasa|fogueira/, 'fogo'], [/gelo|gelid|congel|neve|frio|inverno/, 'gelo'], [/raio lunar|luz|lumin|sol|dia|aurora|sagrad/, 'luz'], [/relampago|raio|chocante|eletr|trovao|troveja/, 'raio'], [/escudo|armadura|protec|santuario|globo|barreira|muralha|parede|casca/, 'escudo'], [/invis|ilus|disfar|imagem|reflex|miragem|cenario/, 'ilusao'], [/mort|cadav|necro|funebre|esquelet|maldi|praga|caveira|tumulo/, 'caveira'], [/sombra|escurid|trevas|noite|vazio/, 'sombra'], [/pensament|mente|mental|enfeit|sugest|confus|sono|medo|loucura|domin|comando|zombaria|riso|amiz|encant/, 'mente'], [/animal|animais|fera|bicho|familiar|criatura|metamorf|besta/, 'criatura'], [/planta|arvore|espinh|cipo|raiz|raizes|fruto|floresta|madeira|constritor|terra|pedra|solo/, 'planta'], [/agua|onda|mar|chuva|mare|afog|nevoa/, 'onda'], [/vento|voo|voar|ar |queda|salto|passo|veloc|porta|teleport|teletransp|desloc|movimento|correr/, 'vento'], [/detect|visao|ver |olho|vidente|localiz|identific|augurio|adivinh|clariv|verdade|idioma/, 'visao'], [/tempo|lentid|acelera|parar/, 'tempo'], [/som|silencio|sussurr|grito|canc|sino|dobre|mensagem|voz|palavra|estilha/, 'som'], [/mao|toque|soco|golpe|forca|agarr/, 'mao']];
@@ -969,7 +974,7 @@ function desenhar(R, h, destino, op = {}) {
     const l = r.poderes.filter(p => p.grupo === g); if (!l.length) continue;
     blocos.push({ titulo: GRUPO[g] });
     for (const p of l) {
-      let t = p.h; const k = LISTA[p.nome], i = t.search(/<(table|ul)/); if (comPainel && k && escolhidas.has(k) && i > 0) t = t.slice(0, i).replace(/<p><strong>Lista de Infusões<\/strong><\/p>$/, '');
+      let t = p.nome === 'Espírito do Exílio' && escolhidas.has('elemento') ? p.h.replace(/<table>.*<\/table>/s, '') : p.h; const k = LISTA[p.nome], i = t.search(/<(table|ul)/); if (comPainel && k && escolhidas.has(k) && i > 0) t = t.slice(0, i).replace(/<p><strong>Lista de Infusões<\/strong><\/p>$/, '');
       if (comPainel && p.nome === 'Forma Selvagem') t = t.replace(/Não existe ficha.*?<\/table>/s, '</p>');
       blocos.push({ no: el('<div class="lunPoder"><h3>' + esc(p.nome) + (p.n && g !== 'povo' ? '<small>Nível ' + p.n + '</small>' : '') + '</h3>' + (nomes ? '' : contada(t)) + '</div>') });
     }
@@ -1095,7 +1100,7 @@ function desenhar(R, h, destino, op = {}) {
 /* O guia rápido, com os números deste herói. Serve à folha e à tela do criador. */
 const EXEMPLO = { Acrobacia: 'andar na corda do mastro', 'Adestrar Animais': 'acalmar um cavalo no meio do fogo', Arcanismo: 'entender um círculo riscado no chão', Atletismo: 'escalar um muro', Atuação: 'segurar uma plateia', Enganação: 'mentir para o guarda', Furtividade: 'passar sem ser visto', História: 'saber de quem é o brasão', Intimidação: 'fazer alguém recuar', Intuição: 'sentir que há algo errado na conversa', Investigação: 'achar o fundo falso', Medicina: 'estancar sangue', Natureza: 'saber qual fruta mata', Percepção: 'ouvir o passo atrás da porta', Persuasão: 'convencer sem mentir', Prestidigitação: 'tirar a chave do cinto', Religião: 'reconhecer um rito', Sobrevivência: 'seguir um rastro' };
 function guia(h, r) {
-  const m = r.magia, a = r.ataques.reduce((x, y) => y.ataque > x.ataque ? y : x), per = r.per.linhas.reduce((x, y) => y.b > x.b ? y : x);
+  const m = r.magia, a = r.ataques.filter(x => !x.ligado).reduce((x, y) => y.ataque > x.ataque ? y : x), per = r.per.linhas.reduce((x, y) => y.b > x.b ? y : x);
   const lista = l => l.length ? l.map(x => '<b>' + esc(x) + '</b>').join(', ') : '';
   const usa = re => lista([...new Set(r.poderes.filter(p => re.test(p.h.replace(/<[^>]+>/g, ' '))).map(p => p.nome))].slice(0, 5));
   const bonus = usa(/A[çc][ãa]o B[ôo]nus/), reacao = usa(/\bRea[çc][ãa]o\b/);
