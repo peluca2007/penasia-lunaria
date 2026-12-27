@@ -351,6 +351,51 @@ html[data-lc=escuro] .lc-passo :not(.lc-papel *).lunPeca .p{fill:#262229}html[da
 .lc-item .lc-campo.curto{flex:0 0 112px;margin:0}
 .lc-item>div>.lc-link{padding:6px 0}
 .lc-daclasse{font-size:27px;margin-top:34px;padding-top:14px;border-top:2px solid var(--cor)}
+
+/* A legenda fica sobre tinta opaca, inclusive quando a arte é clara. */
+.lc-tit .lc-de{width:fit-content;max-width:100%;margin-left:-8px;padding:3px 8px;background:var(--f);color:var(--claro);text-shadow:none;overflow-wrap:anywhere}
+.lc .lc-topo .lc-bt{min-height:44px}
+.lc-divisoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));margin:0 0 16px;border-block:1px solid var(--r)}
+.lc .lc-divisoes button{min-height:44px;min-width:0;padding:10px 12px;border:0;border-radius:0;background:transparent;text-align:left}
+.lc .lc-divisoes button[aria-pressed=true]{background:var(--sel);box-shadow:inset 0 -3px var(--ac)}
+.lc-divisoes b{display:block;font:700 20px/1.2 var(--tit)}
+.lc-divisoes [aria-pressed=true] small{color:var(--t)}
+.lc-divisoes small{display:block;color:var(--m);line-height:1.4;margin-top:3px}
+.lc .lc-faltam h3{margin:8px 0 4px}
+.lc-faltam ul{padding:0;list-style:none}
+.lc-faltam li{border-bottom:1px solid var(--r)}
+.lc .lc-faltam button{width:100%}
+.lc .lc-zoom{margin:0 auto 10px}
+.lc-ver,.lc-previa{min-width:0}
+.lc-previa.zoom{overflow:auto hidden;overscroll-behavior-x:contain}
+.lc-previa:not(.zoom){overflow:clip}
+.lc-ver .lc-dica{text-align:center;margin-bottom:8px}
+.lc{scroll-padding-bottom:88px}
+@media(max-width:700px){
+ .lc-topo{flex-wrap:wrap}.lc-onde{display:none}.lc-herois{margin-left:auto;flex-wrap:wrap}
+ .lc-compacta .lc-faixa{padding:35px 16px 31px!important}
+ .lc-compacta .lc-tinta{-webkit-mask-size:100% calc(100% - 25px),920px 26px;mask-size:100% calc(100% - 25px),920px 26px}
+ .lc-compacta .lc-tinta img{height:33px;-webkit-mask:none;mask:none}
+ .lc-compacta .lc-tit h2{font-size:32px}
+ .lc-compacta .lc-tit .lc-de{margin-left:0;padding:1px 0}
+ .lc-compacta .lc-fio{margin:9px 0}
+ .lc-divisoes{grid-template-columns:minmax(0,1fr)}
+ .lc .lc-divisoes button + button{border-top:1px solid var(--r)}
+ .lc .lc-divisoes button[aria-pressed=true]{box-shadow:inset 3px 0 var(--ac)}
+ .lc-pe .lc-mini{display:none}
+ .lc-compacta .lc-dica{overflow-wrap:anywhere}
+}
+@media print{.lc-previa,.lc-previa.zoom{overflow:visible}}
+
+.lc-faixa .lc-palavra{text-decoration-color:currentColor}
+.lc-faixa .lc-palavra:hover{color:var(--claro);text-decoration-style:solid}
+.lc-tit h2:focus-visible{outline-offset:4px}
+@media(max-width:700px){
+ .lc:not(.lc-compacta) .lc-tinta:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45px,var(--f) 92px)}
+ .lc-inicio:not(.lc-compacta) .lc-tinta:after{background:linear-gradient(transparent 35vw,var(--f) min(58vw,280px))}
+}
+
+.lc-pe .forte:only-child{margin-left:auto}
 /* Folha A4 de Lunária. Vale no site e dentro da Oficina de fichas. */
 article.lun{--ink:#1c1718;--text-ink:#1c1718;--heading-ink:#1c1718;--number-ink:#1c1718;--muted:#5b5350;--rule:#cfc6bb;--fundo:color-mix(in srgb,var(--lun) 30%,#100e14);--claro:color-mix(in srgb,var(--lun) 45%,#fff);--leve:color-mix(in srgb,var(--lun) 7%,#fff);
  --body-font:"Noto Sans","Segoe UI",sans-serif;--heading-font:"Barlow Semi Condensed",Bahnschrift,sans-serif;--number-font:"Barlow Semi Condensed",Bahnschrift,sans-serif;
@@ -623,6 +668,8 @@ article.lun .lunGsub{grid-column:1/-1;font:600 10pt/1.3 var(--heading-font);colo
 article.lun .lunMeios{display:grid;grid-template-columns:1fr 1fr;gap:2mm 10mm}
 article.lun .lunMeios .lunRec:only-child{grid-column:1/-1}
 article.lun .lunCampo{display:flex;align-items:flex-end;gap:2mm}
+article.lun .lunCampo.lunLinha{display:block}
+article.lun .lunCampo.lunLinha b{display:block;font-weight:400;line-height:1.35}
 article.lun .lunCampo b{flex:1;min-height:6mm;border-bottom:.6pt solid var(--lun)}
 article.lun .lunEscada{display:flex;gap:2mm;margin-top:1.500mm!important}
 article.lun .lunEscada span{position:relative;width:9mm;height:9mm}

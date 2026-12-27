@@ -145,12 +145,12 @@ async function gerar(folhas, { PDFLib, fontkit, fontes, titulo }) {
       }
       bordas(el, cs); pseudo(el, cs);
       if (el.dataset.campo) {
-        const r = el.getBoundingClientRect(), rul = el.matches('.ruled'), tx = form.createTextField(el.dataset.campo + '.' + ++campo), v = el.textContent.replace(/\u00a0/g, '').trim();
+        const r = el.getBoundingClientRect(), rul = el.matches('.ruled'), solta = !!el.closest('.lunLinha'), tx = form.createTextField(el.dataset.campo + '.' + ++campo), v = el.textContent.replace(/\u00a0/g, '').trim();
         const linha = 7 * 72 / 25.4;
-        if (rul) tx.enableMultiline(); else tx.setAlignment(el.closest('.lunConta') ? TextAlignment.Center : TextAlignment.Left);
+        if (rul || solta) tx.enableMultiline(); else tx.setAlignment(el.closest('.lunConta') ? TextAlignment.Center : TextAlignment.Left);
         if (v) tx.setText(v);
         tx.addToPage(page, { x: X(r.left), y: Y(r.bottom) + (rul ? 0 : .8), width: L(r.width), height: L(r.height) - (rul ? 0 : 1.6), borderWidth: 0, backgroundColor: undefined, borderColor: undefined, font: F.texto, textColor: cor(cs.color).c });
-        tx.setFontSize(rul ? linha / 1.2 * .92 > 14 ? 13 : 12 : Math.min(18, L(r.height) * .72));
+        tx.setFontSize(solta ? 8.5 : rul ? linha / 1.2 * .92 > 14 ? 13 : 12 : Math.min(18, L(r.height) * .72));
         return;
       }
       for (const f of el.childNodes) { if (f.nodeType === 3) escreve(f); else if (f.nodeType === 1) await anda(f); }
