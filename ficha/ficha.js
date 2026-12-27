@@ -304,6 +304,8 @@ function criar(C) {
     if (h.opcoes?.marcas) h.opcoes.marcas = h.opcoes.marcas.map(m => m === 'Demolidor' ? 'Pela Parede' : m);
     return h;
   }
+  /* Um fôlego só: Guerreiro com Paladino usa o Surto ou a Canalização entre dois descansos, nunca os dois */
+  const umFolego = vs => vs.some(v => v.classe === 'guerreiro' && v.nivel >= 2) && vs.some(v => v.classe === 'paladino' && v.nivel >= 3);
   function habilidades(h, dom) {
     const out = [], fora = new Set(h.fora), vs = vistas(h), misto = vs.length > 1;
     const pe = (grupo, x) => { if (!fora.has(grupo + '|' + x.nome)) out.push({ grupo, ...x }); };
@@ -322,6 +324,7 @@ function criar(C) {
       }
       for (const f of sub(v)?.poderes || []) if (f.n <= n) pe('sub' + gr, misto ? { ...f, h: noTexto(v, f.h) } : f);
     }
+    if (umFolego(vs)) { const v = vs.find(v => v.classe === 'paladino'); pe('classe' + (v.i ? v.i + 1 : ''), { nome: 'Um fôlego só', h: '<p>Entre dois descansos, use o <em>Surto de Ação</em> <strong>ou</strong> a <em>Canalização</em> do Paladino, nunca os dois. Descansou, mesmo que curto? Escolha de novo.</p>' }); }
     const p = povos[h.povo];
     if (p) {
       for (const t of p.tracos) if (!(h.astral && h.astral.sai === t.nome)) pe('povo', t);
@@ -648,6 +651,7 @@ function criar(C) {
     r.ferramentas = [eFer ? fa : '', c?.ferramentas, h.ferramentas || POVO_FER[h.povo]].filter(Boolean).join('; ');
     const R1 = (misto ? alto.map(q => partes[q.i]) : partes).map(q => recursos(q.v, q.r, q.T));
     r.recursos = misto ? { principal: R1.flatMap(q => q.principal), usos: R1.flatMap(q => q.usos), aliados: R1.flatMap(q => q.aliados), escolhas: R1.flatMap(q => q.escolhas), vale: R1.some(q => q.vale) || R1.reduce((s, q) => s + q.usos.length, 0) > 2 } : R1[0];
+    if (umFolego(vs)) { for (const u of r.recursos.usos) if (u.nome === 'Canalização') u.t = 'ou o Surto'; for (const o of r.recursos.principal) if (o.id === 'surto') o.como += ' Entre dois descansos, use o Surto ou a Canalização, nunca os dois.'; }
     if (nv('ladino') && nv('patrulheiro')) for (const o of r.recursos.principal) { if (o.id === 'furtivo') o.como += ' No mesmo turno, use o Furtivo ou a Presa.'; if (o.id === 'presa') o.como = o.como.replace('some o dado.', 'some o dado, se não usou o Furtivo.'); }
     r.opcoes = [...vs.flatMap(escolhas), ...(r.dominio?.op || [])];
     conferir(h, r);
