@@ -233,7 +233,7 @@ a:hover>.placa img:not(.lua){scale:1.05}
 #topo .marca{display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.02em}#topo .marca img{height:24px;width:24px}
 #onde{color:var(--claro2)}#modos{border-color:#f4efe655;border-radius:3px}#modos [aria-pressed=true]{background:var(--claro);color:var(--f)}
 #barra{background:var(--f);color:var(--claro);border:0}#num{background:#f4efe61c;border-color:#f4efe655}
-#indice summary a,#indice .solto a{font:600 17px/1.2 var(--tit)}#indice .grupo{display:flex;align-items:center;gap:8px}
+#indice summary a,#indice .solto a{font:600 17px/1.2 var(--tit)}#indice .ver{margin:0;padding:18px 16px 26px;font-size:14px;color:var(--sub)}#indice .grupo{display:flex;align-items:center;gap:8px}
 #indice .grupo::before{content:"";width:7px;height:7px;rotate:45deg;background:var(--ac)}
 /* texto */
 article h3{display:flex;align-items:center;gap:.45em;border:0;padding:0}article h3::before{align-self:flex-start;margin-top:.38em}
@@ -283,7 +283,7 @@ article .leg strong{font:700 1.25em var(--tit);color:var(--ink)}
 <nav id="indice" aria-label="Capítulos"></nav>
 <main>
 <section id="casa">
-<div class="faixao" id="heroi"><img class="arte" src="arte/lunaria-o-que-todo-mundo-sabe.webp" alt="" fetchpriority="high"><div class="dentro"><h1><img src="marca/lua.svg" alt="">LUNÁRIA</h1><div class="lgz"></div><p>Livro do Jogador</p><p class="fr">Choveu trinta anos. O resto é o que boiou.</p><div id="acoes"><a class="bot" href="#comece-a-jogar">Começar a ler</a></div></div></div>
+<div class="faixao" id="heroi"><img class="arte" src="arte/lunaria-o-que-todo-mundo-sabe.webp" alt="" fetchpriority="high"><div class="dentro"><h1><img src="marca/lua.svg" alt="">LUNÁRIA</h1><div class="lgz"></div><p>Livro do Jogador<span id="ver"></span></p><p class="fr">Choveu trinta anos. O resto é o que boiou.</p><div id="acoes"><a class="bot" href="#comece-a-jogar">Começar a ler</a></div></div></div>
 <div id="rapido"><div class="dentro"></div></div>
 <div class="dentro"><h2>Capítulos</h2><div id="caps"><p class="aviso">Abrindo o livro…</p></div></div>
 </section>
@@ -646,6 +646,7 @@ async function parte(){
   const sv='<span class="seta"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span>';
   const lk=(x)=>`<a href="#${esc(x.id)}" data-i="${esc(x.id)}" data-p="${x.p}"><span>${esc(x.t)}</span><span>${imp(x.p)}</span></a>`;
   $('indice').innerHTML='<div class="faixa">Capítulos<button class="fecha">Fechar</button></div>'+I.secoes.map((s,i)=>(s.g!==I.secoes[i-1]?.g?`<div class="grupo">${esc(s.g)}</div>`:'')+(s.subs.length?`<details><summary>${sv}${lk(s)}</summary><div class="sb">${s.subs.map(lk).join('')}</div></details>`:`<div class="solto" style="border-bottom:1px solid var(--fio);padding-left:44px">${lk(s)}</div>`)).join('');
+  if(I.num){$('ver').textContent=' · Versão '+I.num;$('indice').insertAdjacentHTML('beforeend',`<p class="ver">Versão ${esc(I.num)}${I.versao?', de '+esc(I.versao):''}</p>`)}
   $('indice').querySelector('.fecha').onclick=fechaMenu;
   const gr=[];for(const s of I.secoes){let g=gr.find(x=>x.g===s.g);if(!g)gr.push(g={g:s.g,l:[]});g.l.push(s)}
   $('caps').innerHTML=gr.map(({g,l})=>`<h3>${esc(g)}</h3><div class="gr ${l.length>12?'cl':''}">`+l.filter(s=>!(l.length>12&&/,| e /.test(s.t))).map(s=>`<a href="#${esc(s.id)}" data-p="${s.p}"><div class="placa" style="--f:${s.f}">${figura(s)}<b>${esc(s.t)}</b><span>${s.sub&&l.length<=12?esc(s.sub):'Página '+imp(s.p)}</span></div></a>`).join('')+'</div>').join('');
