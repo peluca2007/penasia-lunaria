@@ -68,6 +68,7 @@ body:not(.semlado):not(.casa) #corpo{display:grid;grid-template-columns:310px mi
 #rolo::-webkit-scrollbar{display:none}
 .folha{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center}
 .pg{position:relative;flex:none;width:var(--pw);height:var(--ph);background:#faf8f4;box-shadow:0 2px 14px #0005;cursor:zoom-in;color:#6b615e}
+.pg[style]{width:min(var(--dw),var(--dh)*var(--r));height:auto;aspect-ratio:var(--r)}
 .pg img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pg .esp{position:absolute;inset:0;display:grid;place-items:center;font:600 18px var(--tit);text-align:center}
 .pg a.lk{position:absolute;border-radius:3px}
@@ -258,7 +259,7 @@ article .leg strong{font:700 1.25em var(--tit);color:var(--ink)}
 #heroi{min-height:0;align-items:flex-end}#heroi .dentro{padding-block:min(86vw,440px) 14px}#heroi .arte{width:100%;height:min(112vw,580px);-webkit-mask:linear-gradient(#000 64%,#0000 97%);mask:linear-gradient(#000 64%,#0000 97%)}
 #heroi h1{font-size:min(20vw,96px)}#heroi .bot{width:100%;margin-right:0}
 #caps .gr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#caps .gr.cl{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#caps .gr.cl b{font-size:17px}#caps .gr.cl span{display:none}#caps .gr.cl .placa{padding:8px 11px 18px}#caps .gr:not(.cl) .placa{padding:12px 16px 24px}.placa b{font-size:20px}.placa span{font-size:13px}
-#rapido .dentro{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#rapido a{height:84px}
+#rapido .dentro{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#rapido a{height:84px}#rapido a:last-child:nth-child(odd){grid-column:1/-1}
 #passos button{height:128px}#passos .placa b{font-size:20px}#passos .placa{padding:12px 18px 22px}
 #topo .marca{font-size:19px;padding:0 4px;gap:6px}}
 #indice .grupo{font:600 14px var(--tit);color:var(--sub);padding:18px 10px 4px}
@@ -375,17 +376,20 @@ $('voltar').onclick=()=>history.back();
 
 /* ---- livro ---- */
 const rolo=$('rolo');let dupla=null,folhas=[],pw=0;
-const idx=p=>dupla?p>>1:p-1;
+let onde_=[];
+const idx=p=>onde_[p]??0,deit=p=>I.deit?.[p];/* página deitada fica sozinha na tela */
 function mede(){
   const w=rolo.clientWidth,h=rolo.clientHeight,r=I.w/I.h;if(!w||!h)return;
   const d=w>=800&&w>h*1.05;
   const ph=Math.min(h-16,(w-12)/(d?2:1)/r);pw=Math.floor(ph*r);
   rolo.style.setProperty('--pw',pw+'px');rolo.style.setProperty('--ph',Math.floor(ph)+'px');
+  rolo.style.setProperty('--dw',(w-12)+'px');rolo.style.setProperty('--dh',(h-16)+'px');
   if(d!==dupla){
     dupla=d;folhas=[];
-    if(d){folhas.push([1]);for(let p=2;p<=I.n;p+=2)folhas.push(p<I.n?[p,p+1]:[p])}
+    if(d){folhas.push([1]);for(let p=2;p<=I.n;p+=2)deit(p)||deit(p+1)?folhas.push([p],...(p<I.n?[[p+1]]:[])):folhas.push(p<I.n?[p,p+1]:[p])}
     else for(let p=1;p<=I.n;p++)folhas.push([p]);
-    rolo.innerHTML=folhas.map(f=>`<div class="folha">${f.map(p=>`<div class="pg" data-n="${p}"></div>`).join('')}</div>`).join('');
+    onde_=[];folhas.forEach((f,i)=>f.forEach(p=>onde_[p]=i));
+    rolo.innerHTML=folhas.map(f=>`<div class="folha">${f.map(p=>`<div class="pg" data-n="${p}"${deit(p)?` style="--r:${deit(p)}"`:''}></div>`).join('')}</div>`).join('');
   }
   rolo.scrollTo({left:idx(pag)*w,behavior:'instant'});pinta();
 }
@@ -645,7 +649,7 @@ async function parte(){
   $('indice').querySelector('.fecha').onclick=fechaMenu;
   const gr=[];for(const s of I.secoes){let g=gr.find(x=>x.g===s.g);if(!g)gr.push(g={g:s.g,l:[]});g.l.push(s)}
   $('caps').innerHTML=gr.map(({g,l})=>`<h3>${esc(g)}</h3><div class="gr ${l.length>12?'cl':''}">`+l.filter(s=>!(l.length>12&&/,| e /.test(s.t))).map(s=>`<a href="#${esc(s.id)}" data-p="${s.p}"><div class="placa" style="--f:${s.f}">${figura(s)}<b>${esc(s.t)}</b><span>${s.sub&&l.length<=12?esc(s.sub):'Página '+imp(s.p)}</span></div></a>`).join('')+'</div>').join('');
-  const at=[['criacao-de-personagem','Criar personagem'],['grimorio','Magias'],['condicoes','Condições'],['combate-e-feridas','Combate'],['equipamento','Equipamento']].filter(x=>ids[x[0]]);
+  const at=[['criacao-de-personagem','Criar personagem'],['o-mapa-de-lunaria','Mapa'],['grimorio','Magias'],['condicoes','Condições'],['combate-e-feridas','Combate'],['equipamento','Equipamento']].filter(x=>ids[x[0]]);
   document.querySelector('#rapido .dentro').innerHTML=at.map(([i,t])=>{const s=I.secoes[ids[i][0]];return`<a href="#${i}" data-p="${ids[i][1]}"><div class="placa" style="--f:${s.f}">${figura(s)}<b>${t}</b></div></a>`}).join('');
   fetch('ficha/index.html',{method:'HEAD'}).then(r=>{if(!r.ok)return;
     document.querySelector('#rapido .dentro').insertAdjacentHTML('afterbegin','<a href="ficha/"><div class="placa" style="--f:#0f2a30"><img class="lua" alt="" src="marca/lua.svg"><b>Criar ficha</b></div></a>');
