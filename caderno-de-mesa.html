@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Última Colherada · Caderno de mesa</title>
+<style>
+:root{color-scheme:dark;--bg:#101716;--panel:#182220;--raised:#202d29;--line:#374941;--ink:#f5efe1;--muted:#c0cec5;--gold:#f0cd8e;--water:#9de0cf;--danger:#f8b7a6}
+*{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.58 "Segoe UI",system-ui,sans-serif}
+a{color:var(--water);text-underline-offset:.2em}a:hover{color:var(--gold)}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.layout{max-width:1320px;margin:auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(22px,4vw,58px);padding:0 clamp(16px,3vw,48px)}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:25px 0}
+nav p{font-size:.76rem;margin:16px 0 3px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+nav a{display:block;text-decoration:none;color:var(--ink);padding:5px 9px;border-left:2px solid transparent}
+nav a:hover{border-color:var(--water);background:var(--panel)}
+main{min-width:0;padding:28px 0 72px}header{border-bottom:1px solid var(--line);padding:0 0 25px}
+h1,h2{font-family:Georgia,serif;color:var(--gold);line-height:1.14}
+h1{font-size:clamp(2.45rem,6vw,4.5rem);margin:.15em 0 .27em}h2{font-size:clamp(1.7rem,4vw,2.65rem);margin:.18em 0 .5em}
+h3{margin:1.35em 0 .38em;line-height:1.3}h4{margin:.2em 0;font-size:1.05rem}
+p,ol,ul{margin:.55em 0 .9em}li+li{margin-top:.45em}ol,ul{padding-left:1.42em}
+section{margin-top:34px;padding-top:18px;border-top:1px solid var(--line)}
+.tag{color:var(--water);font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:0}
+.muted{color:var(--muted)}.short{max-width:75ch}strong{color:var(--ink)}
+.grid,.two{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.card,details,.clue,.note,.sheet,.route,blockquote{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:13px 16px;margin:12px 0}
+.grid>* , .two>*{margin:0}.card p:last-child,.sheet p:last-child,.note p:last-child,.clue p:last-child{margin-bottom:0}
+.clue{border-left:4px solid var(--water)}.note{border-left:4px solid var(--gold)}
+blockquote{margin-left:0;margin-right:0;border-left:4px solid var(--gold);font-size:1.06rem}blockquote p{margin:.2em 0}
+.tests{display:grid;gap:9px}.test{padding:10px 13px;border-radius:8px;background:var(--raised)}
+.test p{margin:.24em 0}.cd{color:var(--gold);white-space:nowrap}.fail{color:var(--danger);font-weight:650}
+summary{cursor:pointer;font-weight:700;color:var(--water)}
+label{display:block;font-weight:600}input[type="text"],input[type="number"],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px;margin-top:3px}
+input[type="checkbox"]{accent-color:var(--water);width:1.1em;height:1.1em;vertical-align:middle;margin-right:7px}textarea{min-height:72px;resize:vertical}
+button{font:inherit;font-weight:650;border-radius:7px;color:var(--ink);background:var(--raised);border:1px solid var(--line);padding:5px 9px;cursor:pointer}button:hover{border-color:var(--water)}
+.choices{display:flex;flex-wrap:wrap;gap:7px;margin:.5em 0}.choices a{background:var(--raised);padding:5px 9px;border-radius:6px}
+.time{font-variant-numeric:tabular-nums;color:var(--gold)}.route{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.route span{border:1px solid var(--line);padding:4px 8px;border-radius:6px}.route b{color:var(--water)}
+.stats{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:650}.sheets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sheets article{margin:0}
+.sheet h3,.card h3{margin-top:0}.sheet .look{border-left:4px solid var(--npc,var(--gold));padding:5px 12px;background:var(--raised);border-radius:4px}.look strong{display:block;margin-bottom:3px}
+.steps{display:grid;gap:8px;margin:14px 0;padding:0;list-style:none}.steps li{margin:0;background:var(--panel);border-left:3px solid var(--water);padding:9px 12px;border-radius:4px}
+.scene-goal{font-size:1.12rem;font-weight:650;max-width:67ch}.next{margin-top:14px;padding:8px 12px;border:1px solid var(--line);border-radius:7px}.tag a{color:inherit}.read-label{margin:0;color:var(--gold);font-size:.75rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}blockquote .read-label{margin-bottom:.35em}
+@media(max-width:780px){.layout{display:block}nav{position:static;padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:3px 6px;flex-wrap:wrap}nav p{width:100%;margin:8px 0 0}nav a{padding:4px 6px;font-size:.88rem}main{padding-top:20px}}
+@media(max-width:535px){.grid,.two,.sheets{grid-template-columns:1fr}}
+@media print{*{color:#111!important;background:white!important}nav,.choices,button{display:none}.layout{display:block}main{padding:0}section{break-before:page}.card,.sheet,.test,blockquote{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Índice da sessão">
+  <a href="#inicio"><strong>A Última Colherada</strong></a>
+  <p>Antiga Penasia</p>
+  <a href="#cozinha">1 · A cozinha</a>
+  <a href="#sonho">↳ O sonho de Morpheus</a>
+  <a href="#por-baixo">2 · Por baixo do pátio</a>
+  <a href="#resgate">3 · A água sobe</a>
+  <a href="#travessias">4 · As travessias</a>
+  <p>Lunária</p>
+  <a href="#acordar">5 · O outro lado</a>
+  <a href="#investigar">6 · Como voltar</a>
+  <a href="#duelo">↳ Duelo solo</a>
+  <a href="#guarda">7 · O Guarda da Sesta</a>
+  <a href="#voltar">8 · A última colherada</a>
+  <p>Consulta</p>
+  <a href="#campanha">O que fica para a campanha</a>
+  <a href="#treinos">Missões de treino</a>
+  <a href="#dons">Dons Astrais</a>
+  <a href="#loot">Loot e pagamento</a>
+  <a href="#fichas">Fichas dos NPCs</a>
+  <a href="#mapa">Mapa da sessão</a>
+  <a href="#anotacoes">Anotações</a>
+</nav>
+<main id="inicio">
+<header>
+  <p class="tag">Caderno do mestre · Aventuras de Lunária</p>
+  <h1>A Última Colherada</h1>
+  <p class="short">Morpheus promete realizar o maior desejo de cada criança se trouxerem o Livro da Vida de Galdalf. A Bruxa da Preguiça manda cada uma ao futuro por um caminho diferente. Em Lunária, Genbu encontra o grupo. A primeira sessão termina quando eles entendem o que o livro faz e descobrem por onde começar a procurar.</p>
+  <p><strong>Nível 2</strong> · 3 a 6 jogadores, base de 4 · 4 horas · d20, PV e CA</p>
+  <div class="choices"><a href="#cozinha">Começar a sessão</a><a href="#fichas">Abrir fichas</a><a href="#anotacoes">Anotar o grupo</a><a href="mesa-visual.html">Abrir mesa visual</a></div>
+</header>
+
+<section aria-labelledby="leia">
+  <p class="tag">Antes de jogar</p>
+  <h2 id="leia">A sessão em quatro passos</h2>
+  <div class="grid">
+    <article class="card"><h3>1. Morpheus faz a oferta</h3><p><strong>Passado · Antiga Penasia, ano 1020.</strong> A antiga Gula morreu. A Revolução e o ataque dos Espadas ainda vão acontecer. Num sonho da cozinha, Morpheus oferece qualquer desejo em troca do <strong>Livro da Vida de Galdalf</strong>.</p></article>
+    <article class="card"><h3>2. A Preguiça faz o salto</h3><p>A bomba estoura e a galeria inunda. A Bruxa da Preguiça para a água no ar. Cada criança escolhe como atravessar o tempo. Elas acordam com a mesma idade, um dom e uma marca da travessia.</p></article>
+    <article class="card"><h3>3. Genbu encontra o grupo</h3><p><strong>Presente · Lunária, ano 2000.</strong> Genbu está vivo e é o primeiro rosto que as crianças veem em <strong>Mão Aberta</strong>. Ele as leva à Fundação, onde <strong>Janah e Jin</strong> dão abrigo e ajudam a entender o salto.</p></article>
+    <article class="card"><h3>4. A primeira pista da biblioteca</h3><p>O grupo abre a caixa e vê a cozinha antiga por alguns segundos. A pista encontrada junto da caixa dá um lugar por onde começar a busca. Termine quando as crianças entenderem: <strong>a biblioteca guarda o livro que rende o desejo</strong>, e aprender a reabrir a porta pode levá-las para casa.</p></article>
+  </div>
+  <div class="note"><strong>Diga aos jogadores fora de personagem, antes do sonho:</strong> “Morpheus está usando vocês para conseguir algo dele. Vocês, jogadores, sabem disso. As crianças só sabem da promessa. Pensem em um desejo grande o bastante para fazer a sua criança querer ir atrás do livro.”</div>
+  <details><summary>O plano de Morpheus · segredo do mestre</summary>
+    <ol class="short">
+      <li><strong>O medo.</strong> A Preguiça puxou do futuro um sonho em que Morpheus viu Galdalf matar os dois. Morpheus quer impedir que Galdalf saia do primeiro selo em condições de matar sua mãe.</li>
+      <li><strong>O roubo.</strong> No futuro, o próprio Livro da Vida de Galdalf está na biblioteca do segundo selo. Um fragmento desse selo, o <strong>Prego do Amanhã</strong>, foi levado a Mão Aberta. O prego serve de pista. O trato é pelo livro.</li>
+      <li><strong>O que ele esconde.</strong> Um leitor forte pode ver pelo livro a vida e o conhecimento de Galdalf. A Preguiça pretende aprender como Galdalf construiu o primeiro selo e como trancá-lo por fora. Ela teria acesso a muito mais do que precisa para sobreviver.</li>
+      <li><strong>Por que crianças e por que seis saídas.</strong> Morpheus entra nos sonhos delas e oferece o que mais desejam. A Preguiça espalha as travessias para que, se alguma falhar, ainda haja alguém no futuro capaz de procurar o livro e trazê-lo.</li>
+    </ol>
+    <p class="muted">O prego, o sonho profético e a tentativa de mudar o destino são propostas para esta campanha. O primeiro episódio termina antes da expedição à biblioteca.</p>
+  </details>
+  <p class="next"><strong>Para começar:</strong> anote <a href="#treinos">uma missão de treino por criança</a>, incluindo quem fará o duelo solo. Depois abra <a href="#cozinha">Cena 1 · A cozinha</a>. Faça o intervalo depois do salto. Cada metade tem cerca de 1h50.</p>
+  <details><summary>Como pedir os testes e ajustar o tempo</summary>
+    <p>Role <strong>1d20 + modificador</strong> e some <strong>+1</strong> se a criança tiver proficiência. Quem iguala a CD passa. Ajuda plausível dá Vantagem. As pistas que mostram como voltar aparecem sem dado.</p>
+    <p>Se estiver atrasado no passado, faça a galeria sem teste. No presente, Jin leva o croqui ao cais e aponta a entrada da despensa.</p>
+  </details>
+</section>
+
+<section id="cozinha">
+  <p class="tag">Passado · <span class="time">0:00–0:25</span></p>
+  <h2>1 · A cozinha da Fundação</h2>
+  <p class="scene-goal">Neca manda as crianças fechar a válvula vermelha no subsolo.</p>
+  <blockquote><p class="read-label">Leia em voz alta</p><p>A cozinha cheira a broa. Neca gira a torneira, e um dedo de lama cai na pia. “A água do abrigo vem dessa bomba. Alguém precisa descer e fechar a válvula vermelha.”</p></blockquote>
+  <ul class="steps">
+    <li><strong>Pergunte a cada criança:</strong> “Quem guarda seu lugar à mesa? O que essa pessoa sempre faz quando te vê? Que objeto querido você leva no bolso?” <a href="#anotacoes">Anote as respostas</a> para o final.</li>
+    <li><strong>Mostre a saída:</strong> <a href="#neca">Neca</a> aponta para a portinhola. <a href="#varo">Varo</a> entrega uma corda. Ele vai pela escada de adultos. “Bate duas vezes no cano se precisar de mim.”</li>
+  </ul>
+  <div class="tests">
+    <div class="test"><strong>Preparar a descida</strong> · <span class="cd">CD 8</span><p>Investigação para separar as ferramentas ou Persuasão para convencer Neca a emprestar a lanterna grande.</p><p><strong>Passou:</strong> ganham a lanterna com um gancho. Dá Vantagem a quem procurar a próxima marca na cena 2. <span class="fail">Falhou:</span> levam a corda e uma lamparina comum. Podem descer.</p></div>
+  </div>
+  <div class="note" id="sonho">
+    <h3>O sonho de Morpheus · antes da descida</h3>
+    <blockquote><p class="read-label">Leia em voz alta</p><p>Vocês piscam. A cozinha está vazia, mas seus lugares continuam postos. Um homem descalço, de olhos fechados, põe um livro na mesa. “Quando minha mãe abrir a saída, procurem no futuro o Livro da Vida de Galdalf. Tragam o livro para mim. Eu dou a cada um de vocês qualquer desejo.”</p></blockquote>
+    <ul class="short">
+      <li><strong>Mostre a pista do sonho:</strong> Morpheus põe um prego de ferro preto com um anel de cobre em cima do livro. “Quando virem um igual a este, perguntem de onde veio. Está no caminho.”</li>
+      <li><strong>Pergunte:</strong> “O que você pediria se pudesse pedir qualquer coisa?” Morpheus usa um detalhe que a criança conhece de casa para ganhar confiança. Se perguntarem por que ele quer o livro, diz: “Minha mãe precisa saber como uma porta foi fechada.”</li>
+      <li><strong>Deixe as crianças reagirem à oferta:</strong> podem perguntar, pechinchar ou pedir para ver uma amostra do desejo. Se perguntarem como voltar, Morpheus diz que a mãe deixou uma caixa ligada à cozinha.</li>
+    </ul>
+    <p>Quando saírem do sonho, a mesma colher cai na cozinha, como se tivesse passado só um piscar de olhos. Vá para <a href="#por-baixo">Cena 2</a>.</p>
+  </div>
+</section>
+
+<section id="por-baixo">
+  <p class="tag">Passado · <span class="time">0:25–1:00</span></p>
+  <h2>2 · Por baixo do pátio</h2>
+  <p class="scene-goal">As crianças escolhem como chegar à válvula e veem a peça que para o Guarda.</p>
+  <blockquote><p class="read-label">Leia em voz alta</p><p>Vocês veem a válvula vermelha do outro lado de um poço. Uma ponte de tábuas vai por cima. Um duto apertado passa pela lateral. No poço, algumas gotas estão subindo.</p></blockquote>
+  <p class="short"><strong>Pergunte:</strong> “Vocês vão pela ponte ou pelo duto? Quem vai na frente?” Jogue só o teste do caminho escolhido. Se resolverem a passagem com a corda, deixe passar.</p>
+  <div class="tests">
+    <div class="test"><strong>Ponte de inspeção</strong> · <span class="cd">CD 11</span><p>Acrobacia para amarrar a corda passando pela viga, ou Atletismo para firmar as tábuas.</p><p><strong>Passou:</strong> deixam a corda esticada. Uma pessoa à escolha tem Vantagem no resgate. <span class="fail">Falhou:</span> a ponte desaba depois que passam. O retorno livre é pela bancada de manutenção.</p></div>
+    <div class="test"><strong>Duto com as marcas</strong> · <span class="cd">CD 11</span><p>Percepção para seguir riscos na pedra, ou Sobrevivência para distinguir água velha de água que está subindo.</p><p><strong>Passou:</strong> encontram o apito de freio no caminho. Tocar dá Vantagem no teste da rota de serviço na cena 6. <span class="fail">Falhou:</span> chegam pela grade de manutenção e molham a roupa. O apito fica no duto.</p></div>
+  </div>
+  <div class="clue"><strong>Do outro lado:</strong> Neca espera junto à porta do abrigo de manutenção. Lá dentro, o Guarda da Sesta tenta cobrir um casaco com uma manta. Neca puxa a <strong>lingueta</strong>, uma pequena peça de bronze na caixa, e o guarda para. Mostre essa peça. Ela vai importar no futuro.</div>
+  <p class="next"><strong>Quando alcançarem a válvula:</strong> o suporte da bomba quebra. Vá para <a href="#resgate">Cena 3 · A água sobe</a>.</p>
+</section>
+
+<section id="resgate">
+  <p class="tag">Passado · <span class="time">1:00–1:30</span></p>
+  <h2>3 · A água sobe</h2>
+  <p class="scene-goal">O grupo tenta salvar os remédios ou o livro antes de procurar abrigo.</p>
+  <blockquote><p class="read-label">Leia em voz alta</p><p>A bomba estoura. Varo segura a comporta no ombro. Aos pés de Neca estão a caixa de remédios e o livro da oficina. “Me ajudem com um deles. Qual vocês querem salvar primeiro?”</p></blockquote>
+  <p class="short">Deixe escolherem uma carga. Neca e Varo vão subir pela escada grande com o que o grupo conseguir salvar.</p>
+  <div class="grid">
+    <article class="card"><h4>Os remédios</h4><p>A enfermaria atende a fila inteira amanhã. Se perderem a caixa, Neca improvisa com o estoque curto. Na volta, mostre três doses em sete copos.</p></article>
+    <article class="card"><h4>O livro de manutenção</h4><p>Neca manda a cópia para a superfície. No futuro, Jin encontra no livro a passagem de serviço. O grupo pode usá-la na cena 6 sem teste.</p></article>
+  </div>
+  <div class="test"><strong>Resgate coletivo</strong> · <span class="cd">CD 11</span><p>Cada criança escolhe uma contribuição e rola uma vez: Atletismo segura a viga, Acrobacia passa a caixa pela pilastra, Investigação abre a trava ou Persuasão coordena o esforço. Aceite outras abordagens.</p><p><strong>Pelo menos metade passa, arredondando para cima:</strong> Neca e Varo saem com a carga prioritária. <strong>Todos passam:</strong> saem com as duas. <span class="fail">Abaixo da metade:</span> os dois escapam, as duas cargas caem. Neca bate duas vezes na pedra do lado seguro.</p></div>
+  <p class="next"><strong>Depois do resgate:</strong> Neca e Varo chegam à escada. O chão cai entre eles e as crianças. A água para no ar na frente da porta do abrigo. Uma mulher deitada numa cama chama as crianças lá de dentro. Vá para <a href="#travessias">Cena 4 · As travessias</a>.</p>
+</section>
+
+<section id="travessias">
+  <p class="tag">Passado · <span class="time">1:30–1:50</span></p>
+  <h2>4 · Cada criança por uma porta</h2>
+  <p class="scene-goal">A Preguiça para a enchente por um instante. Cada criança escolhe como atravessar o tempo.</p>
+  <blockquote><p class="read-label">Leia em voz alta</p><p>A mulher deitada ergue um dedo. A água para no ar. “Meu filho contou do livro? Eu posso mandar vocês para o tempo em que ele está guardado. Tenho seis caminhos. Se forem todos pelo mesmo e a saída fechar, ninguém chega.”</p></blockquote>
+  <p class="short"><strong>Morpheus</strong> repete a promessa no ouvido de cada criança. A <strong>Preguiça</strong> guarda na caixa uma hora do jantar da Fundação e acende seis saídas. Ela diz que a caixa abre a volta, mas deixa para as crianças descobrirem onde estará e como abrir. Quem perguntar por que precisam escolher agora vê uma gota voltar a cair.</p>
+  <p class="short">Leia as opções de travessia com a marca visível. Cada criança escolhe uma. Pergunte o que ela leva e que recado deixa. <strong>Sem teste.</strong> O <a href="#dons">dom</a> usa as regras do cartão. A marca é para interpretar, sem baixar atributos nem tirar o controle do jogador. Se uma marca não combinar com a criança, deixe o jogador escolher outra sensação do mesmo caminho.</p>
+  <div class="grid">
+    <article class="card"><h4>Congelar</h4><p><strong>Vai:</strong> a Preguiça para o tempo dentro de um casulo de gelo.</p><p><strong>Acorda:</strong> a tampa abre na oficina. As pernas demoram a firmar e a mão treme quando fica fria.</p><a href="#dom-gelo">Dom · Pele de Gelo</a></article>
+    <article class="card"><h4>Entrar no plano astral</h4><p><strong>Vai:</strong> Morpheus mostra um rosto querido para guiar a criança. A Preguiça para o relógio dela e abre o vidro azul.</p><p><strong>Acorda:</strong> cai pela fenda no vidro da oficina. Do outro lado, vê A Queda. Às vezes ainda sonha com o chão sumindo sob os pés.</p><a href="#dom-astral">Dom · Mão do Outro Lado</a></article>
+    <article class="card"><h4>Saltar pelo feitiço de 10º círculo</h4><p><strong>Vai:</strong> a Preguiça manda a criança de um instante para o outro. Ela escolhe uma palavra para levar.</p><p><strong>Acorda:</strong> o corpo chega inteiro, mas algumas palavras comuns ficam na ponta da língua. A palavra escolhida continua nítida.</p><a href="#dom-circulo">Dom · Corrigir o Instante</a></article>
+    <article class="card"><h4>Entrar no sino</h4><p><strong>Vai:</strong> a criança toca o sino. A Preguiça segura o tempo antes da segunda batida.</p><p><strong>Acorda:</strong> Genbu termina a batida. A criança sai com um arranque forte o bastante para mover a bancada, e por vezes precisa contar nos dedos para lembrar a ordem de instruções.</p><a href="#dom-sino">Dom · Segundo Toque</a></article>
+    <article class="card"><h4>Virar bordado</h4><p><strong>Vai:</strong> a Preguiça guarda o corpo na figura bordada num avental.</p><p><strong>Acorda:</strong> Genbu abre a costura. A criança sai com um fio no punho e sente a pele puxar quando alguém fecha um botão perto dela.</p><a href="#dom-costura">Dom · Linha de Socorro</a></article>
+    <article class="card"><h4>Virar reflexo</h4><p><strong>Vai:</strong> a criança mergulha na bacia. A Preguiça faz o reflexo esperar ali até a oficina reabrir.</p><p><strong>Acorda:</strong> Genbu destampa a prata. O reflexo às vezes sorri um segundo antes da criança.</p><a href="#dom-reflexo">Dom · Reflexo Falso</a></article>
+  </div>
+  <p class="next"><strong>Intervalo:</strong> quando a última criança atravessar, encerre o passado. Na volta, abra <a href="#acordar">Cena 5 · O outro lado</a> e leia as chegadas. Passam só alguns segundos entre uma e outra.</p>
+</section>
+
+<section id="acordar">
+  <p class="tag">Presente · <span class="time">2:00–2:20</span></p>
+  <h2>5 · O outro lado de Punho Aberto</h2>
+  <p class="scene-goal">Genbu encontra as crianças e as leva à Fundação Punho Aberto.</p>
+  <blockquote><p class="read-label">Leia em voz alta</p><p>Vocês acordam numa oficina que cheira a mar. Um homem-tartaruga de pele cinza e casco enorme se agacha diante de vocês. Ele põe uma caneca de água no chão. “Sou Genbu. Vocês estão em Mão Aberta, ano 2000 de Lunária. Alguém aí consegue me dizer o dia de ontem?”</p></blockquote>
+  <ul class="steps">
+    <li><strong>Entregue os dons:</strong> diga o que cada travessia deixou no corpo ou no gesto e passe o <a href="#dons">cartão da habilidade</a>.</li>
+    <li><strong>Genbu reconhece a época:</strong> alguém diz o nome de Neca ou Varo, ou mostra a marca da mão. <a href="#genbu">Genbu</a> reconhece a antiga Fundação. Se perguntarem se ele conheceu Galdalf, ele diz: “Já caí longe por causa dele. Demorei a achar o caminho de volta.”</li>
+    <li><strong>Ofereça abrigo:</strong> <a href="#janah">Janah</a> e <a href="#jin">Jin</a> recebem o grupo assim que Genbu o leva à enfermaria. Janah cuida de quem chegou ferido. Jin traz roupa seca e pergunta o que precisam para chegar em casa. Os dois estão sinceramente do lado das crianças.</li>
+    <li><strong>Dê a pista da volta:</strong> pelo cano da oficina, ouve-se a voz de quem esperava na cozinha antiga. Use um nome e um gesto anotados na abertura. Jin explica que o som vem da caixa na despensa.</li>
+  </ul>
+  <p class="short"><strong>Loot:</strong> Jin entrega uma <a href="#loot">poção de cura</a> ao grupo antes da descida. Se deixaram um recado, Janah acha uma cópia no arquivo da Fundação.</p>
+  <p class="next"><strong>Pergunte:</strong> “Qual parte do sonho vocês contam a Genbu?” Se falarem do prego, ele reconhece a descrição. Se guardarem segredo, Jin leva o grupo ao arquivo para procurar a caixa. Vá para <a href="#investigar">Cena 6</a>.</p>
+</section>
+
+<section id="investigar">
+  <p class="tag">Presente · <span class="time">2:20–2:50</span></p>
+  <h2>6 · Descobrir como voltar</h2>
+  <p class="scene-goal">Descubram o que o livro faz e qual é a primeira pista para achar a biblioteca.</p>
+  <p class="short">Dê as pistas sem teste. Até aqui, as crianças sabem que Morpheus quer um livro e que ele ofereceu seus desejos. Os jogadores já sabem que a oferta esconde outra intenção. Se forem direto à despensa, o registro está preso à redoma.</p>
+  <div class="grid">
+    <article class="card"><h4>Genbu · o Livro da Vida</h4><p>“Um Livro da Vida guarda o que a pessoa viveu e tudo que ela aprendeu. Numa mão forte o bastante, o livro de Galdalf ensina os segredos dele, até como ele aprendeu a derrotar deuses. A biblioteca dele está selada. A primeira coisa é achar a entrada.”</p></article>
+    <article class="card"><h4>Jin · a caixa e a primeira pista</h4><p>A placa aponta para a lingueta de bronze: <strong>“Puxe para acordar.”</strong> O registro diz que o prego foi recolhido no pátio de um <strong>observatório desativado</strong>, numa rota antiga de Galdalf. Jin consegue apontar o pátio no mapa. Nem ele nem Genbu sabem de que lado fica a porta da biblioteca.</p></article>
+  </div>
+  <div class="clue"><strong>Resumo se a mesa travar:</strong> o grupo quer o livro pelos desejos. O livro está na biblioteca. O prego indica onde começar a procurar. A caixa prova que o caminho de casa existe, mas o mecanismo atual só abre uma fresta.</div>
+  <p class="note"><strong>Hora do treino solo:</strong> quando o grupo sai do arquivo, Vésper espera a criança escolhida no <a href="#duelo">pátio de treino</a>. Reserve de 6 a 8 min. Depois venha para a escolha da entrada abaixo.</p>
+  <p class="short"><strong>Escolham uma rota.</strong> Entre nas duas se fizer sentido investigar, mas jogue no máximo um teste de rota.</p>
+  <div class="tests">
+    <div class="test"><strong>Corredor de serviço</strong> · <span class="cd">CD 11</span><p>Investigação para ler o croqui rasgado, ou Percepção para seguir a direção do eco. Se o livro foi salvo no passado, passem sem rolar. O apito dá Vantagem se precisarem rolar.</p><p><strong>Passou:</strong> o grupo entra junto pela porta lateral da despensa, a 3 m da lingueta. <span class="fail">Falhou:</span> encontra a passagem alagada e volta para a escada principal, sem perder a pista.</p></div>
+    <div class="test"><strong>Escada da oficina</strong> · <span class="cd">CD 8</span><p>Prestidigitação para liberar o trinco preso, ou Persuasão para pedir que Jin reserve a escada durante o teste da bomba.</p><p><strong>Passou:</strong> podem escolher quando chamar a atenção do guarda. <span class="fail">Falhou:</span> uma grade range e o guarda vira para a entrada. Ainda dá para conversar, enganar ou passar.</p></div>
+  </div>
+  <p class="next">Depois de escolherem a entrada, vá para <a href="#guarda">Cena 7 · O Guarda da Sesta</a>.</p>
+</section>
+
+<section id="duelo">
+  <p class="tag">Cena 6 · Missão de treino · 6–8 min</p>
+  <h2>Duelo solo com Vésper</h2>
+  <p class="scene-goal">Uma criança enfrenta o Elementalista. O resto do grupo assiste de fora.</p>
+  <blockquote><p class="read-label">Leia em voz alta</p><p>Um homem de casaco comprido desenrola a corda do pátio. Tem cinza numa manga e cobre trançado na outra. “Quatro rodadas. Me acerta uma vez e segue lutando até o fim. Se me derrubar antes, melhor ainda. Aquele pilar segura o raio.”</p></blockquote>
+  <p class="short"><strong>Começo:</strong> a criança e Vésper ficam a <strong>6 m</strong> um do outro. Marque um pilar que dê cobertura total a um deslocamento normal de distância. A criança age primeiro em todas as rodadas. Pode usar seu equipamento, a poção e o Dom Astral. Aliados assistem de fora, sem conceder bônus.</p>
+  <article class="sheet" id="vesper" style="--npc:#e1ad76">
+    <h3>Vésper · ficha do Elementalista</h3>
+    <p class="look"><strong>Aparência</strong> Homem magro de pele escura, cabelo raspado nas laterais e sobrancelha chamuscada. O casaco tem cinza numa manga e fios de cobre na outra. O bastão termina numa ponta de cerâmica rachada.</p>
+    <p class="stats">CA 12 · 12 PV · 6 m de movimento · 6 de energia no duelo · CD 11</p>
+    <p>FOR +0 · DES +1 · CON +1 · INT +2 · SAB +1 · CAR +0. Arcanismo +3 · Percepção +2.</p>
+    <div class="tests">
+      <div class="test">
+        <strong>Rodada 1 · Blaze</strong> · 1 de energia · recarga 5 rodadas
+        <p><strong>Ação, um alvo a até 9 m:</strong> ataque <strong>+3</strong>. Acerto causa <strong>1d4+1 de Fogo</strong> e deixa uma queimadura. No começo do próximo turno do alvo, ela causa <strong>1 de Fogo</strong> e acaba. No 20 natural, o acerto causa 5 de Fogo e aplica a queimadura.</p>
+      </div>
+      <div class="test">
+        <strong>Rodada 2 · Gale Uplift</strong> · 2 de energia · recarga 12 rodadas
+        <p><strong>Ação, rajada em área:</strong> cada adversário a até <strong>3 m</strong> de Vésper faz resistência de Destreza <strong>CD 11</strong>. Falha: <strong>2 de Concussão</strong> e o vento atrapalha sua defesa contra o próximo Lightning Crash. Sucesso: evita o dano e a marca.</p>
+        <p><strong>Bônus de vento:</strong> Vésper e aliados que escolheu na área ganham <strong>+3 m</strong> de movimento até o fim da rodada seguinte. Nesse intervalo, na primeira vez que cada um seria acertado por um ataque, role 1d6. Com <strong>6</strong>, esquiva e o ataque erra.</p>
+        <p><strong>Avise:</strong> “O vento abriu sua guarda. Atrás do pilar, o raio ainda não chega.” Quem sofreu a rajada perde a Vantagem dada pela Ação Esquivar contra o próximo Lightning Crash.</p>
+      </div>
+      <div class="test">
+        <strong>Rodada 3 · Lightning Crash</strong> · 3 de energia · recarga 9 rodadas
+        <p><strong>Ação, todos os adversários a até 12 m:</strong> resistência de Destreza <strong>CD 11</strong>. Falha: <strong>1d6 Elétrico</strong>. Sucesso: metade, arredondada para baixo. Se o total da resistência for <strong>6 ou menos</strong>, a criatura também fica <strong>Atordoada até o início do próprio turno</strong>.</p>
+        <p><strong>Defesas:</strong> cobertura total evita o raio. Na prova, a Ação Esquivar dá Vantagem a essa resistência, exceto para quem recebeu a marca de Gale Uplift. A marca acaba depois do disparo.</p>
+      </div>
+      <div class="test">
+        <strong>Rodada 4 · Magic Missile</strong> · sem gasto de energia nesta prova
+        <p><strong>Ação, alvo visível a até 9 m:</strong> dispara dois projéteis que acertam sem rolagem, cada um causa <strong>1 de dano de Energia</strong>. Cobertura total impede que Vésper escolha aquele alvo. Uma reação mágica de escudo que bloqueie mísseis anula os dois.</p>
+      </div>
+    </div>
+    <p class="muted">Os custos e recargas estão ao lado dos golpes. A recarga conta rodadas depois do uso. Neste duelo, Vésper usa cada golpe uma vez, na ordem acima. Se a criança se esconder, Vésper pode se mover antes de agir ou perder a oportunidade de acertar.</p>
+  </article>
+  <p class="short"><strong>Vitória:</strong> levar Vésper a <strong>0 PV</strong>, ou <strong>acertá-lo uma vez e terminar a quarta rodada</strong> sem interrupção. Causar dano com uma magia também conta. Se qualquer dano do Elementalista levaria a criança a 0 PV, ela fica a 1 PV e a prova termina ali. Ainda pode contar o uso do treino sob risco.</p>
+  <p class="next"><strong>Volte para <a href="#investigar">Cena 6</a>:</strong> Vésper abre a roda e a criança volta ao grupo para escolher a entrada da despensa.</p>
+  <p class="muted">Efeitos e recargas de referência conforme o kit fornecido na conversa. Dano, alcances, CD e duração do Atordoado são adaptações para o duelo de nível 2.</p>
+</section>
+
+<section id="guarda">
+  <p class="tag">Presente · <span class="time">2:50–3:25</span></p>
+  <h2>7 · O Guarda da Sesta</h2>
+  <p class="scene-goal">Puxar a peça de bronze desliga o guarda. A caixa de volta e o prego estão atrás dele.</p>
+  <blockquote><p class="read-label">Leia em voz alta</p><p>Um guarda de madeira abre os braços com uma manta esticada. “Hora de dormir.” Atrás dele estão a caixa e sua lingueta. Na prateleira ao lado, sob um copo de vidro, há um prego preto com um anel de cobre.</p></blockquote>
+  <div class="choices"><a href="#ficha-guarda">Ficha do guarda</a><a href="#mapa">Distâncias da sala</a></div>
+  <ol class="short">
+    <li><strong>Sem briga:</strong> alguém repete o gesto de Neca visto na cena 2 e mostra à criatura que o abrigo abriu. Ela baixa a manta. Fingir que alguém adormeceu também prende a atenção dela tempo suficiente para outro alcançar a lingueta. Se a distração estiver mal coberta, peça <strong>Atuação ou Enganação CD 11</strong>. Falhou, o guarda pede que todos se deitem. Só role iniciativa se alguém insistir em passar à força.</li>
+    <li><strong>Com briga:</strong> todos rolam <strong>1d20 + DES</strong>. Escada principal a 9 m da lingueta, corredor lateral a 3 m. Guarda a 3 m da caixa, na linha da entrada principal. Se alguém for pela lateral dentro da sala, conte 12 m da escada até a lingueta. Ele alterna Manta e Ripa, começando com Manta. Deixe a ameaça da manta visível.</li>
+    <li><strong>Encerrar:</strong> a até <strong>1,5 m</strong>, gaste <strong>1 Ação</strong> para puxar a peça sem teste. O <a href="#dom-astral">dom da Mão do Outro Lado</a> faz isso até <strong>4,5 m</strong>. A 0 PV o guarda desmonta. Se todos caírem, Jin desliga o guarda e Janah socorre o grupo. Acordam com 1 PV e a tampa aberta.</li>
+  </ol>
+  <p class="short"><strong>Pegar o prego:</strong> a redoma fica a 1,5 m da caixa. Com o guarda parado, basta levantar o vidro. Em combate, gaste 1 Ação junto da redoma. Jin pode guardar o prego para o grupo ou emprestá-lo. O registro do observatório serve como pista nas duas opções.</p>
+  <label for="pv-guarda">PV do guarda agora</label>
+  <div class="choices" role="group" aria-label="Ajustar PV pela quantidade de crianças">
+    <button type="button" data-hp="18">3 crianças · 18</button>
+    <button type="button" data-hp="24">4 crianças · 24</button>
+    <button type="button" data-hp="30">5 crianças · 30</button>
+    <button type="button" data-hp="36">6 crianças · 36</button>
+  </div>
+  <input type="number" min="0" max="36" id="pv-guarda" value="24" data-save>
+  <p class="muted">As fichas dos jogadores continuam valendo para movimento, ações, ataques e condições. Se vierem preparados pela lateral, podem resolver a cena em um turno. Deixe funcionar.</p>
+</section>
+
+<section id="voltar">
+  <p class="tag">Presente · <span class="time">3:25–3:50</span></p>
+  <h2>8 · A última colherada</h2>
+  <p class="scene-goal">Mostre que a casa ainda está do outro lado. Termine com a primeira pista da biblioteca.</p>
+  <blockquote><p class="read-label">Leia em voz alta</p><p>A tampa sobe. Por uma fresta vocês veem a cozinha antiga, com sopa quente na mesa. Alguém estende a mão para ajeitar o seu prato. A fresta fecha até virar um risco de luz.</p></blockquote>
+  <ul class="steps">
+    <li><strong>Uma despedida curta:</strong> cada criança pode dizer uma frase por vez à pessoa que esperava. Use o gesto anotado na abertura. A caixa abre uma fresta pequena, sem espaço para passar. Se tentarem um plano para alargá-la, o selo desenha por um instante a mesma marca gravada no registro do prego.</li>
+    <li><strong>A primeira missão da campanha:</strong> Jin marca o observatório no mapa. Janah oferece abrigo enquanto o grupo se prepara. Genbu diz: “Se querem o livro e uma porta que abra inteira, eu começaria perguntando quem retirou o prego de lá.”</li>
+    <li><strong>Última pergunta:</strong> “Quando vocês encontrarem o livro, qual desejo ainda querem pedir?” Deixe cada criança responder. Pergunte quem leva a pista ou deixa o prego com Jin. Encerre antes da partida.</li>
+  </ul>
+  <p class="short"><strong>Prêmio:</strong> Jin entrega <strong>20 po ao grupo</strong> por liberar a despensa, com ou sem luta. <a href="#treinos">Marque as Semanas de Foco</a> antes de fechar o caderno.</p>
+</section>
+
+<section id="campanha">
+  <p class="tag">Bastidores · sessões futuras</p>
+  <h2>A biblioteca e o Livro da Vida</h2>
+  <p class="scene-goal">Objetivo da campanha: descobrir a entrada da biblioteca selada de Galdalf, chegar ao Livro da Vida dele e decidir quem vai lê-lo.</p>
+  <div class="grid">
+    <article class="card"><h4>1. O observatório</h4><p><strong>Primeira pista proposta:</strong> alguém tirou de lá o prego e registrou a rota. No próximo episódio, o grupo pode procurar a pessoa que o recolheu ou seguir o mapa de Jin. O observatório aponta para o caminho da biblioteca.</p></article>
+    <article class="card"><h4>2. A biblioteca fechada</h4><p>Galdalf ainda está vivo dentro do segundo selo. O desafio é localizar a entrada, entender por que ele se selou e escolher de quem aceitar ajuda. A entrada e a chave ficam para a campanha.</p></article>
+    <article class="card"><h4>3. O que o Livro da Vida entrega</h4><p>Um leitor forte o bastante recebe o conhecimento que Galdalf acumulou ao longo da vida. Aprende magias, segredos, pontos fracos e por que ele venceu cada adversário. Esse saber dá ao leitor uma vantagem enorme contra o próprio Galdalf, porque ele passa a conhecer por dentro a origem do poder dele e a maneira como ele luta.</p></article>
+    <article class="card"><h4>4. O desejo e o caminho de casa</h4><p>Morpheus espera que tragam o livro inteiro ao passado. A forma de usar a caixa, a entrega e o pagamento em desejos são escolhas futuras. Janah e Jin querem ajudar as crianças a voltar. Podem apoiar o grupo mesmo se ele decidir tirar o livro das mãos de Morpheus.</p></article>
+  </div>
+  <details><summary>O que reservar para depois da primeira sessão</summary>
+    <ul>
+      <li><strong>Genbu:</strong> Galdalf jogou o imortal num buraco negro. Mais de dois milênios se passaram desde a derrota e Genbu conseguiu voltar. Como escapou fica para quando o grupo ganhar a confiança dele.</li>
+      <li><strong>Janah:</strong> foi uma Espada da Preguiça, cortou o pacto e perdeu parte do poder. Continua viva por ser uma elfa poderosa. Baphomé, o wendigo, está atrás dela. Quando essa perseguição entrar em cena, dê a Janah espaço para decidir a resposta.</li>
+      <li><strong>Jin:</strong> filho de Janah, ajuda a cuidar da Fundação. O grupo pode descobrir o passado dos dois enquanto convive com eles.</li>
+    </ul>
+  </details>
+</section>
+
+<section id="treinos">
+  <p class="tag">Separe antes de narrar</p>
+  <h2>Uma missão de treino por criança</h2>
+  <p class="scene-goal">Pergunte o treino em foco. Dê um objetivo pessoal que caiba dentro de uma cena do grupo.</p>
+  <p class="short">Escolha <strong>uma missão por jogador</strong>. Uma delas é o duelo solo. Com quatro crianças, use por padrão <strong>Duelo, Fila da Água, Mãos Firmes e Ler o Selo</strong>. Troque uma dessas se outro objetivo combinar melhor com a ficha. Diga o que conta como sucesso antes da cena. Uma criança pode cumprir uma missão como parte de um teste que já ia rolar.</p>
+  <div class="grid">
+    <article class="card"><h4>Duelo de Honra · arma, luta ou magia</h4><p><strong>Quando:</strong> cena 6, no <a href="#duelo">pátio de treino</a>.</p><p><strong>Missão:</strong> enfrentar Vésper sozinho e vencer a prova. Use o treino em foco durante o duelo para contar como uso sob risco. Quem treina magia pode acertar com seu ataque de magia ou causar dano com sua magia de foco.</p></article>
+    <article class="card"><h4>Fila da Água · influência</h4><p><strong>Quando:</strong> <a href="#cozinha">cena 1</a>, quando duas famílias disputam o último balde limpo.</p><p><strong>Missão:</strong> conseguir um acordo que deixe água para as duas. <strong>Persuasão CD 11</strong>, ou um acordo concreto que resolva o problema. Falha: Neca divide a água e uma família sai contrariada. A descida acontece.</p></article>
+    <article class="card"><h4>Mãos Firmes · atletismo, luta ou condicionamento</h4><p><strong>Quando:</strong> no <a href="#resgate">resgate da cena 3</a>.</p><p><strong>Missão:</strong> sustentar uma viga para a carga passar. Use <strong>Atletismo CD 11</strong> no seu próprio teste do resgate. No sucesso, a sua viga fica firme e você cumpre o desafio. O resultado das cargas depende da equipe.</p></article>
+    <article class="card"><h4>Ler o Selo · compreensão da magia ou perícia</h4><p><strong>Quando:</strong> <a href="#investigar">cena 6</a>, no arquivo.</p><p><strong>Missão:</strong> identificar o selo que liga a máquina à cozinha, com <strong>Arcanismo ou Investigação CD 11</strong>. Sucesso: ajusta o mostrador e impede a caixa de prender um objeto de teste. Falha: o selo fecha sobre uma moeda de Jin. Ele recupera a moeda e explica a pista do retorno.</p></article>
+    <article class="card"><h4>O Apito Perdido · exploração ou agilidade</h4><p><strong>Quando:</strong> no <a href="#por-baixo">duto da cena 2</a>. Se o resto do grupo escolheu a ponte, o apito também pode ser visto pela grade lateral.</p><p><strong>Missão:</strong> retirar o apito antes que ele caia no poço. Use o teste daquela rota se você foi quem a guiou pelo duto, ou <strong>Acrobacia ou Percepção CD 11</strong> para pegá-lo pela grade. Falha: o apito cai.</p></article>
+    <article class="card"><h4>Enfermaria de Emergência · medicina ou boticário</h4><p><strong>Quando:</strong> no fim do <a href="#resgate">resgate da cena 3</a>. Neca arranha a mão tentando segurar a comporta.</p><p><strong>Missão:</strong> travar o sangramento enquanto a água sobe, com <strong>Medicina CD 11</strong>. Sucesso: Neca conserva as duas mãos livres para subir. Falha: Varo leva Neca escada acima e a criança recua para o abrigo.</p></article>
+  </div>
+  <div class="note"><strong>No fim da sessão, cada jogador marca no treino em foco:</strong> <strong>1 Semana</strong> por jogar, ou <strong>2 Semanas</strong> se usou o treino sob risco. Some <strong>+1 Semana</strong> se cumpriu a missão pessoal. As Semanas completam as etapas do treino. Um feito crítico ou espetacular pode fechar a etapa em andamento, a critério do mestre.</div>
+</section>
+
+<section id="dons">
+  <p class="tag">Entregue depois do salto</p>
+  <h2>Dons Astrais</h2>
+  <p class="scene-goal">Todos são Astrais por terem atravessado as eras. Cada criança ganha o dom do jeito como sobreviveu.</p>
+  <p class="short">A magia do tempo da Preguiça deixa um dom e uma marca que aparecem ao acordar. Ambos ficam mesmo se a criança voltar. As marcas entram na interpretação e os dons funcionam junto da ficha de nível 2. <strong>Cada dom tem 1 uso por cena.</strong> Uma luta é uma cena. Marque quando usar e apague quando a cena mudar.</p>
+  <div class="grid">
+    <article class="card" id="dom-gelo"><h4>Pele de Gelo · congelou</h4><p>Uma camada de geada corre pelo braço quando você se machuca.</p><p><strong>Reação, depois de ver o dano em você:</strong> reduza o dano em <strong>3</strong>, até zero.</p><p><strong>No jogo:</strong> a ripa do Guarda causaria 4. Você perde só 1 PV.</p></article>
+    <article class="card" id="dom-astral"><h4>Mão do Outro Lado · plano astral</h4><p>Uma mão invisível repete o movimento da sua.</p><p><strong>Ação:</strong> mova um objeto leve que você consiga ver a até <strong>4,5 m</strong>. Pode puxar alavanca ou trinco. A mão não faz ataques.</p><p><strong>No jogo:</strong> puxe a lingueta do Guarda de longe.</p></article>
+    <article class="card" id="dom-circulo"><h4>Corrigir o Instante · magia de 10º círculo</h4><p>Por um instante, sua voz repete a última palavra ao contrário.</p><p><strong>Sem gastar ação, ao falhar em um ataque ou resistência:</strong> some <strong>1d4</strong> ao total antes da consequência. Um 1 natural no ataque continua errando.</p><p><strong>No jogo:</strong> tirou 10 contra a Manta de CD 11. O d4 faz você passar.</p></article>
+    <article class="card" id="dom-sino"><h4>Segundo Toque · sino</h4><p>O segundo som dos seus passos vem atrasado.</p><p><strong>Sem gastar ação, no seu turno:</strong> ande até <strong>3 m extras</strong>. Só esse trecho do movimento evita ataques de oportunidade.</p><p><strong>No jogo:</strong> contorne o Guarda ou saia da marca onde o raio vai cair.</p></article>
+    <article class="card" id="dom-costura"><h4>Linha de Socorro · bordado</h4><p>Um fio sai do seu punho quando você estende a mão.</p><p><strong>Ação Bônus:</strong> use Ajudar num aliado a até <strong>1,5 m</strong>. Diga como ajuda. Ele tem Vantagem no próximo teste ou ataque que essa ajuda permitir, até o início do seu próximo turno.</p><p><strong>No jogo:</strong> puxe a ponta da manta para dar Vantagem ao próximo ataque de um aliado contra o Guarda.</p></article>
+    <article class="card" id="dom-reflexo"><h4>Reflexo Falso · bacia de prata</h4><p>Seu reflexo pode aparecer a um passo de você.</p><p><strong>Reação, antes da rolagem de um ataque que você vê:</strong> se o alvo for você ou um aliado visível a até <strong>4,5 m</strong>, dê Desvantagem a esse ataque.</p><p><strong>No jogo:</strong> faça o Guarda balançar a ripa contra o reflexo de quem ia puxar a lingueta.</p></article>
+  </div>
+</section>
+
+<section id="loot">
+  <p class="tag">O que a mesa encontra</p>
+  <h2>Loot e pagamento</h2>
+  <div class="grid">
+    <article class="card"><h4>Lanterna com gancho · cozinha</h4><p>Se passarem no teste de preparação da <a href="#cozinha">cena 1</a>, Neca empresta a lanterna. Dá Vantagem na busca das marcas no duto.</p></article>
+    <article class="card"><h4>Apito de freio · duto</h4><p>Encontrado na <a href="#por-baixo">cena 2</a> quando acertam o caminho pelo duto, ou na missão do apito. Quem o guardar pode soprar e dar Vantagem ao teste para achar a entrada lateral no futuro.</p></article>
+    <article class="card"><h4>Poção de cura · Jin</h4><p>Uma para o grupo quando chega à <a href="#acordar">Fundação em Mão Aberta</a>. Use uma <strong>Ação</strong> para beber ou dar a alguém ao alcance. Recupera <strong>2d4+2 PV</strong>. O frasco acaba depois de usar.</p></article>
+    <article class="card"><h4>Régua da cozinha · arquivo</h4><p>Janah deixa o grupo levar um sarrafo de ipê com riscos feitos à faca. Nele ainda aparecem as alturas das crianças. É uma lembrança da Fundação antiga.</p></article>
+    <article class="card"><h4>Prego do Amanhã · despensa</h4><p>Ferro preto com um anel de cobre na cabeça. Tem a assinatura mágica de Galdalf. O registro preso à redoma aponta para o observatório. O grupo pode levar o prego ou só anotar a pista.</p></article>
+    <article class="card"><h4>20 po · pagamento</h4><p>Jin paga ao grupo ao liberar a oficina, por luta ou por outro meio. Entregue a bolsa antes da última cena.</p></article>
+  </div>
+</section>
+
+<section id="fichas">
+  <p class="tag">Consulta de mesa</p>
+  <h2>Fichas dos NPCs</h2>
+  <p class="short">Leia a aparência quando a pessoa entrar em cena. Use os números quando alguém tentar uma ação contra ela. Iniciativa usa DES.</p>
+  <div class="sheets">
+    <article class="sheet" id="neca" style="--npc:#dc9d74">
+      <h3>Neca</h3><p class="tag">Goblin · Cozinha · Passado</p>
+      <p class="look"><strong>Aparência</strong> Baixinha, pele verde-oliva, cabelo preto num coque torto e uma orelha rasgada na ponta. O avental creme vive coberto de farinha. Uma colher de ferro fica presa no cinto.</p>
+      <p><strong>Na mesa:</strong> manda fechar a válvula e dá duas batidas no cano. “Bate duas vezes de volta, pra eu saber que entendeu.”</p>
+      <p class="stats">CA 11 · 10 PV · 7,5 m</p><p>FOR −1 · DES +1 · CON +1 · INT +1 · SAB +2 · CAR +1</p>
+      <p><strong>Perícias:</strong> Medicina +3, Percepção +3. <strong>Colher de ferro:</strong> +2, 1,5 m, 1d4+1 de Concussão.</p>
+      <p><a href="#cozinha">Ir à cena da cozinha</a></p>
+    </article>
+    <article class="sheet" id="varo" style="--npc:#b8a58a">
+      <h3>Varo</h3><p class="tag">Titânico · Socorrista · Passado</p>
+      <p class="look"><strong>Aparência</strong> Alto e largo demais para a portinhola, pele marrom, cabeça raspada e nariz achatado. Carrega uma corda no ombro, sobre um colete de lona com a mão aberta bordada.</p>
+      <p><strong>Na mesa:</strong> segura a comporta no ombro e dá instruções curtas. Sabe onde fica a escada de adultos.</p>
+      <p class="stats">CA 13 · 24 PV · 9 m</p><p>FOR +3 · DES +0 · CON +2 · INT +0 · SAB +1 · CAR +0</p>
+      <p><strong>Perícias:</strong> Atletismo +4, Sobrevivência +2. <strong>Tranco:</strong> +4, 1,5 m, 1d4+3 de Concussão.</p>
+      <p><a href="#resgate">Ir ao resgate</a></p>
+    </article>
+    <article class="sheet" id="morpheus" style="--npc:#beafe6">
+      <h3>Morpheus</h3><p class="tag">Deus dos sonhos · Espada da Preguiça · Clérigo 25 na ficha</p>
+      <p class="look"><strong>Aparência nesta sessão</strong> Cabelos brancos encaracolados e olhos fechados, envolto num manto violeta preso com estrelas douradas. No sonho, a voz parece vir da cadeira ao lado da criança.</p>
+      <p><strong>Faz:</strong> usa o Domínio do Sonho, que na ficha se abre quando alguém dorme. Mostra a pista do prego e oferece qualquer desejo em troca do Livro da Vida. Pode pôr um rosto querido do outro lado da mesa.</p>
+      <p><strong>Quer:</strong> entregar o saber de Galdalf à mãe para ela impedir que ele saia do primeiro selo.</p>
+      <p><strong>Fala:</strong> “Pense no que você pediria se ninguém pudesse dizer que é demais.”</p>
+      <p><a href="#sonho">Ir à oferta no sonho</a> · <a href="Ficha%20do%20morphues.pdf">Ficha em PDF</a></p>
+    </article>
+    <article class="sheet" id="preguica" style="--npc:#a6b6df">
+      <h3>Bruxa da Preguiça</h3><p class="tag">Bruxa do tempo · Mãe de Morpheus · Passado</p>
+      <p class="look"><strong>Aparência nesta sessão</strong> Bruxa de cabelos brancos, asas claras e auréola dourada, deitada numa cama comprida de ferro. Uma pequena ampulheta dourada pende de sua mão, cercada de gotas paradas no ar.</p>
+      <p><strong>Faz:</strong> para a enchente, guarda a hora do jantar na caixa e abre seis caminhos pelo tempo. Segura a idade de cada criança até a chegada.</p>
+      <p><strong>Quer:</strong> receber, antes do primeiro selo da biblioteca, uma parcela da magia que Galdalf só terá muito mais tarde.</p>
+      <p><strong>Fala:</strong> “Fechem os olhos se quiserem. Eu aviso quando voltar a ter chão.”</p>
+      <p><a href="#travessias">Ir às travessias</a></p>
+    </article>
+    <article class="sheet" id="genbu" style="--npc:#7badca">
+      <h3>Genbu</h3><p class="tag">Monge 25 · Imortal · Primeiro rosto do futuro</p>
+      <p class="look"><strong>Aparência</strong> Homem-tartaruga de 2,15 m, pele cinza, olhos marrons e cabeça careca. O casco ocupa quase toda a porta. Carrega uma mochila cheia de objetos das suas viagens.</p>
+      <p><strong>Nesta sessão:</strong> encontra as crianças, reconhece o jeito de falar da Fundação antiga e as leva a Janah e Jin. Conta o que um Livro da Vida pode ensinar.</p>
+      <p><strong>Para depois:</strong> Galdalf o lançou num buraco negro. Genbu é imortal, passou mais de dois milênios desde a derrota e conseguiu regressar. A fuga ainda é uma história por contar.</p>
+      <p><strong>Detalhes da ficha:</strong> luta como kensei e usa até lembranças de viagem como armas. Gosta de experimentar comida, embora possa passar sem comer.</p>
+      <p><a href="#acordar">Ir à chegada</a> · <a href="Genbu.pdf">Ficha em PDF</a></p>
+    </article>
+    <article class="sheet" id="janah" style="--npc:#b1ca86">
+      <h3>Janah</h3><p class="tag">Elfa drow · Nível 20 · Mãe de Jin · Fundação</p>
+      <p class="look"><strong>Aparência</strong> Pele cinza, olhos roxos e cabelo branco com mechas. Tem 1,67 m. Nesta sessão, tem terra sob as unhas e o punho do casaco remendado.</p>
+      <p><strong>Nesta sessão:</strong> recebe as crianças na enfermaria, oferece abrigo e cuida de quem chegou ferido. Ajuda por decisão própria.</p>
+      <p><strong>Para depois:</strong> foi uma das Espadas e rompeu com a Preguiça. Perdeu parte do poder do pacto. A tradição druídica e a experiência de patrulheira continuam sendo dela. Baphomé, o wendigo, está atrás dela.</p>
+      <p><strong>Ficha histórica:</strong> druida 14, patrulheira 7 e bruxa 4. O documento retrata a versão de nível 25 com pacto. Use o nível 20 como referência atual de campanha.</p>
+      <p><a href="#acordar">Ir ao acolhimento</a> · <a href="janah.pdf">Ficha antiga em PDF</a></p>
+    </article>
+    <article class="sheet" id="jin" style="--npc:#a99bc2">
+      <h3>Jin</h3><p class="tag">Elfo drow · Nível 22 sugerido · Filho de Janah · Fundação</p>
+      <p class="look"><strong>Aparência</strong> Cabelo preto, pele acinzentada e sem olhos visíveis na ficha antiga. Nesta sessão, vira o rosto na direção de quem fala antes de responder. Traz as chaves da Fundação no bolso.</p>
+      <p><strong>Nesta sessão:</strong> dá roupa seca e a poção ao grupo, mostra o registro e marca o observatório no mapa. Está do lado das crianças e ajuda se alguém cair na despensa.</p>
+      <p><strong>Ficha histórica:</strong> o PDF escreve “Jinn” e mostra o bruxo no nível 16, com sombras, deslocamento mágico e a técnica Scorpion. O nível 22 é a referência sugerida para o presente; os números antigos ficam como referência da versão anterior.</p>
+      <p><a href="#investigar">Ir à pista da biblioteca</a> · <a href="Jinn%20TS.pdf">Ficha antiga em PDF</a></p>
+    </article>
+    <article class="sheet">
+      <h3>Vésper</h3><p class="tag">Elementalista · Duelo de treino</p>
+      <p>Ficha de nível de ameaça ajustada para uma criança de nível 2. Inclui os quatro golpes completos e a ordem de uso.</p>
+      <p><a href="#vesper">Abrir a ficha do Elementalista</a></p>
+    </article>
+    <article class="sheet" id="ficha-guarda" style="--npc:#b19375"><h3>Guarda da Sesta</h3><p class="tag">Constructo médio · Guardião do abrigo</p>
+      <p class="look"><strong>Aparência</strong> Corpo de madeira feito com ripas de cama, dois botões de bronze no lugar dos olhos e uma manta xadrez que arrasta no chão. Cada passo faz barulho de cama velha.</p>
+      <p class="stats">CA 12 · 6 PV por criança (24 na base) · 6 m · iniciativa +1</p>
+      <p>FOR +2 · DES +1 · CON +2 · INT −2 · SAB +0 · CAR −1. Percepção passiva 10. Nenhuma resistência a dano.</p>
+      <ul>
+        <li><strong>Rodadas ímpares · Manta.</strong> Uma criatura a até 3 m faz resistência de Destreza <span class="cd">CD 11</span>. Falha: fica Caída, sem dano. Sucesso: fica de pé. Levantar custa metade do deslocamento. Caído ataca com Desvantagem e recebe ataques com Vantagem de perto e Desvantagem de longe.</li>
+        <li><strong>Rodadas pares · Ripa.</strong> +3 para acertar, alcance 1,5 m, <strong>1d4+1</strong> de Concussão. Para esta ameaça, 20 natural acerta e causa 5 de dano fixo. Escolha quem se aproximou da caixa. O encantamento da ripa deixa quem cai a 0 PV Inconsciente e Estável. O guarda ignora quem já está a 0 PV.</li>
+        <li><strong>Parada de emergência.</strong> Ação junto da lingueta a até 1,5 m encerra a luta sem teste. A 0 PV, desmonta. Sem Ações de Chefe.</li>
+      </ul>
+      <p>“Se a luz incomoda, fecha o outro olho.”</p>
+    </article>
+  </div>
+  <p class="muted">Para a pessoa querida da cozinha, pergunte ao jogador por um traço visual. Sugestões: braço coberto de farinha, lenço amarelo no cabelo ou mangas remendadas. Figurantes usam CA 10, 6 PV e 9 m se algum número entrar em jogo.</p>
+</section>
+
+<section id="mapa">
+  <p class="tag">Mapa esquemático · consulta do mestre</p>
+  <h2>As duas oficinas</h2>
+  <p class="short">A cozinha e a antiga galeria pertencem à Fundação da Antiga Penasia, ano 1020. No ano 2000 de Lunária, as peças foram montadas na oficina de Mão Aberta, onde Genbu encontra as crianças. Os mapas mostram ligações locais. O observatório é a pista de saída para a próxima sessão.</p>
+  <div class="two">
+    <article class="card"><h4>Antiga Penasia</h4>
+      <div class="route"><span>Cozinha</span><b>→</b><span>Pátio</span><b>→</b><span>Ponte ou duto</span><b>→</b><span>Válvula</span></div>
+      <p>Da válvula, a escada grande sobe para o pátio. A bancada seca leva ao refúgio. A escada rompe depois do resgate.</p>
+    </article>
+    <article class="card"><h4>Mão Aberta, 2000 L</h4>
+      <div class="route"><span>Oficina do cais</span><b>→</b><span>Arquivo</span><b>→</b><span>Escada ou corredor</span><b>→</b><span>Despensa</span></div>
+      <p>A escada leva à frente do guarda (9 m até a lingueta). A entrada de serviço desemboca ao lado da caixa (3 m até a lingueta).</p>
+    </article>
+  </div>
+  <div class="route" aria-label="Posições na despensa"><span>Escada</span><b>6 m</b><span>Guarda</span><b>3 m</b><span>Caixa e lingueta</span><b>3 m pela lateral</b><span>Porta de serviço</span></div>
+</section>
+
+<section id="anotacoes">
+  <p class="tag">Acompanhamento</p>
+  <h2>Anotações da mesa</h2>
+  <p class="muted" id="status-notas" role="status">Use os campos como rascunho durante a partida.</p>
+  <noscript><p>O preenchimento continua disponível nesta página. A gravação automática requer JavaScript.</p></noscript>
+  <label for="personagens">Criança · quem espera · objeto · desejo · travessia e marca · missão de treino</label>
+  <textarea id="personagens" data-save rows="6" placeholder="Uma linha por criança."></textarea>
+  <div class="grid">
+    <div class="card"><h4>Da galeria ao futuro</h4>
+      <label><input type="checkbox" id="levou-apito" data-save> Levaram o apito</label>
+      <label><input type="checkbox" id="salvou-remedios" data-save> Salvaram os remédios</label>
+      <label><input type="checkbox" id="salvou-livro" data-save> Salvaram o livro</label>
+      <label for="recado">Último recado</label><input type="text" id="recado" data-save>
+    </div>
+    <div class="card"><h4>Ao fechar a caixa</h4>
+      <label for="desfecho">Últimas frases para a cozinha e o que o grupo decidiu procurar</label><textarea id="desfecho" data-save></textarea>
+      <label for="prego">Quem guardou o prego e quais desejos as crianças querem pedir</label><textarea id="prego" data-save></textarea>
+      <label for="progresso">Treinos concluídos e Semanas anotadas</label><textarea id="progresso" data-save></textarea>
+      <label for="playtest">Tempo de cada ato e o que precisou improvisar</label><textarea id="playtest" data-save></textarea>
+    </div>
+  </div>
+</section>
+<footer><p class="muted">Material de mesa. O plano de Morpheus, o Prego do Amanhã e o observatório são propostas desta campanha. As fichas antigas ficam disponíveis para consulta. Genbu, Janah e Jin entram na sessão como personagens de cena, sem combate contra as crianças.</p></footer>
+</main>
+</div>
+<script>
+const storagePrefix = "penasia-ultima-colherada-mesa-v1:";
+const statusNotes = document.getElementById("status-notas");
+const health = document.getElementById("pv-guarda");
+
+function showStorageUnavailable() {
+  statusNotes.textContent = "Neste navegador, os campos ficam disponíveis enquanto esta página está aberta.";
+}
+
+try {
+  localStorage.setItem(storagePrefix + "disponivel", "sim");
+  statusNotes.textContent = "Os campos ficam salvos neste navegador, neste endereço de arquivo.";
+} catch {
+  showStorageUnavailable();
+}
+
+for (const field of document.querySelectorAll("[data-save]")) {
+  const key = storagePrefix + field.id;
+  const isCheckbox = field.type === "checkbox";
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved !== null) {
+      if (isCheckbox) field.checked = saved === "true";
+      else field.value = saved;
+    }
+  } catch {
+    showStorageUnavailable();
+  }
+  field.addEventListener("input", () => {
+    try {
+      localStorage.setItem(key, isCheckbox ? String(field.checked) : field.value);
+    } catch {
+      showStorageUnavailable();
+    }
+  });
+}
+
+for (const button of document.querySelectorAll("[data-hp]")) {
+  button.addEventListener("click", () => {
+    health.value = button.dataset.hp;
+    health.dispatchEvent(new Event("input"));
+  });
+}
+</script>
+</body>
+</html>
