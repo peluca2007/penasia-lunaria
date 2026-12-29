@@ -303,8 +303,9 @@ function criar(C) {
     const v = {}, conta = {};
     const p = povos[h.povo];
     for (const a of ATR) {
-      let povo = p?.mais[a] || 0;
-      if (p) for (const q of p.livre) if (h.mais['m' + q] === a) povo += q;
+      const todos = p?.id === 'humano' && h.mais.modo === 'todos';
+      let povo = todos ? 1 : (p?.mais[a] || 0);
+      if (p && !todos) for (const q of p.livre) if (h.mais['m' + q] === a) povo += q;
       let evo = 0;
       for (const e of evolucoes(h)) { const x = h.evol[e.id]; if (x && x.t === 'atr' && x.v === a) evo++; }
       const car = deCar.filter(g => g.a === a).length;
@@ -1573,7 +1574,7 @@ function sugere(R, h) {
   for (const a of ATR) h.base[a] = 9;
   const pl = R.predLista(h); if (!pl.includes(h.pred)) h.pred = pl[0] || '';
   const p = R.povos[h.povo], pr = h.pred; if (!pr) return;
-  if (p?.livre.length) { const l = p.livre.slice(); if (l.includes(2) && !p.mais[pr]) h.mais.m2 = pr; for (const n of l) { if (n === 2 && h.mais.m2 === pr) continue; const o = [pr, 'con', 'des', 'sab', 'car', 'int', 'for'].find(a => !p.mais[a] && !(n === 1 && h.mais.m2 === a)); h.mais['m' + n] = o; } }
+  if (p?.livre.length && !(p.id === 'humano' && h.mais.modo === 'todos')) { const l = p.livre.slice(); if (l.includes(2) && !p.mais[pr]) h.mais.m2 = pr; for (const n of l) { if (n === 2 && h.mais.m2 === pr) continue; const o = [pr, 'con', 'des', 'sab', 'car', 'int', 'for'].find(a => !p.mais[a] && !(n === 1 && h.mais.m2 === a)); h.mais['m' + n] = o; } }
   if (h.classe === 'avatar') { h.foco ||= 'sab'; return; }
   const falta = 16 - R.calc({ ...h, nivel: 1, outras: [] }).V[pr], ordem = ['int', 'car', 'for', 'sab', 'des', 'con'].filter(a => a !== pr);
   if (/^(clerigo|paladino|guerreiro|barbaro|druida|patrulheiro|ladino|avatar)$/.test(h.classe) || R.povos[h.povo]?.mais.for) ordem.splice(ordem.indexOf('for'), 1);
@@ -1754,7 +1755,7 @@ function montar(alvo, op) {
         grade('menor" data-lista="povo', l, h.povo, x => cartao(x.id === h.povo, 'povo', x.id, x.nome, maisDe(x), artes['povo/' + x.id] || null).replace('<button', '<button' + (tudo && q && !semAcento(x.nome).includes(q) ? ' hidden' : '')), () => {
           const p = r.povo, um = R.povoPer(h).um;
           let s = (p.cara ? '<p><b>' + esc(p.nome) + '.</b> ' + esc(p.cara.replace(/^./, x => x.toUpperCase()).replace(/\.?$/, '.')) + '</p>' : '') + '<p class="lc-dica">Tamanho ' + esc(p.tam.toLowerCase()) + '. Anda ' + esc(p.desl) + ' por turno. Fala ' + esc(p.idi) + '.</p>';
-          if (p.livre.length) s += h.auto.base ? '<p class="lc-dica">Os pontos à escolha já foram para ' + p.livre.map(n => NOME[h.mais['m' + n]]).filter(Boolean).join(' e ') + '. Dá para trocar em Corpo e mente.</p>' : livres(p);
+          s += bonusPovo(p, true);
           if (um) s += '<label class="lc-campo curto"><span>Seu povo ensina uma perícia</span>' + sel('perPovo', h.perPovo, um, 'Escolha') + '</label>';
           if (p.id.startsWith('animal')) s += '<div class="lc-linha"><label class="lc-campo"><span>A sua Marca</span>' + sel('marca', h.marca, C.marca.map(m => [m[0], m[0] + '. ' + m[1].split('.')[0]]), 'Role ou escolha') + '</label><button type="button" class="lc-bt" data-a="dadoMarca">Rolar o dado</button></div>';
           s += '<h3>O que só o seu povo tem</h3>' + poderes('p', p.tracos);
@@ -1794,7 +1795,7 @@ function montar(alvo, op) {
         if (pl.length) s += '<label class="lc-campo curto"><span>Seu forte (Predileto)</span>' + sel('pred', h.pred, pl.map(a => [a, NOME[a]]), 'Escolha') + '</label>';
         if (h.nivel >= 10) s += '<label class="lc-campo curto"><span>2º Predileto</span>' + sel('pred2', h.pred2, segundos().filter(a => a !== h.pred).map(a => [a, NOME[a]]), 'Escolha') + '</label>';
         if (h.classe === 'avatar') s += '<label class="lc-campo curto"><span>Foco</span>' + sel('foco', h.foco, ['int', 'sab', 'car'].map(a => [a, NOME[a]]), 'Escolha') + '</label>';
-        s += '</div>' + (r.povo?.livre.length ? livres(r.povo) : '') + '<div class="lc-linha"><button type="button" class="lc-bt" data-a="sugerir">Arrumar para mim</button><button type="button" class="lc-bt" data-a="zerar">Voltar tudo para 9</button></div>';
+        s += '</div>' + bonusPovo(r.povo) + '<div class="lc-linha"><button type="button" class="lc-bt" data-a="sugerir">Arrumar para mim</button><button type="button" class="lc-bt" data-a="zerar">Voltar tudo para 9</button></div>';
       } else s += '<button type="button" class="lc-bt" data-a="todos" data-v="corpo">Quero mexer nos pontos</button>';
       const falt = r.fraquezas.map(f => gaveta('f' + f.nome, esc(f.nome), '<p>' + esc(f.t) + '</p>')).join('');
       if (falt) s += '<h3>O preço</h3><p class="lc-dica">Quem é muito bom em uma coisa é ruim em outra. Atributo baixo dá uma fraqueza, e ela rende boa história.</p>' + falt;
@@ -1925,7 +1926,24 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   const segundos = () => { const l = [...new Set(R.vistas(h).flatMap(v => R.predLista(v)))]; return l.length > 1 ? l : ATR; };
   const estrela = (c, s) => semAcento(s.nome).endsWith(semAcento(c.estrela)) ? 1 : 0;
   const livres = p => '<div class="lc-linha">' + p.livre.map(n => '<label class="lc-campo curto"><span>+' + n + ' do povo em</span>' + sel('mais.m' + n, h.mais['m' + n], ATR.filter(a => !p.mais[a] && !p.livre.some(o => o !== n && h.mais['m' + o] === a)).map(a => [a, NOME[a]]), 'Escolha') + '</label>').join('') + '</div>';
-  const maisDe = p => [...ATR.filter(a => p.mais[a]).sort((a, b) => p.mais[b] - p.mais[a]).map(a => '+' + p.mais[a] + ' ' + NOME[a]), ...p.livre.map(n => '+' + n + ' à escolha')].join(', ');
+  function bonusPovo(p, sugerir = false) {
+    if (!p?.livre.length) return '';
+    let modo = '';
+    if (p.id === 'humano') {
+      modo = '<label class="lc-campo"><span>Bônus de atributos do Humano</span>' +
+        sel('mais.modo', h.mais.modo || 'distribuir', [
+          ['distribuir', '+2 em um atributo e +1 em outro'],
+          ['todos', '+1 nos seis atributos']
+        ]) + '</label>';
+      if (h.mais.modo === 'todos') return modo;
+    }
+    if (sugerir && h.auto.base) {
+      const nomes = p.livre.map(n => NOME[h.mais['m' + n]]).filter(Boolean);
+      if (nomes.length) return modo + '<p class="lc-dica">Os pontos à escolha já foram para ' + nomes.join(' e ') + '. Dá para trocar em Corpo e mente.</p>';
+    }
+    return modo + livres(p);
+  }
+  const maisDe = p => p.id === 'humano' ? '+2 e +1 à escolha ou +1 nos seis' : [...ATR.filter(a => p.mais[a]).sort((a, b) => p.mais[b] - p.mais[a]).map(a => '+' + p.mais[a] + ' ' + NOME[a]), ...p.livre.map(n => '+' + n + ' à escolha')].join(', ');
   const qtd = (k, i, q) => '<span class="lc-qtd"><button type="button" data-a="qtd" data-v="' + k + ':' + i + ':-1" aria-label="Menos um">−</button><b>' + (q || 1) + '</b><button type="button" data-a="qtd" data-v="' + k + ':' + i + ':1" aria-label="Mais um">+</button></span>';
 
   /* a conjuração de cada classe, com o lugar onde as magias dela ficam guardadas */
@@ -2290,7 +2308,8 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     else if (t.dataset.k) troca(t.dataset.k, /nivel$|^quando/.test(t.dataset.k) ? +t.value : t.value);
     else if (t.dataset.n) troca(t.dataset.n, t.value === '' ? (t.dataset.n === 'ouro' ? null : 0) : +t.value);
     else return;
-    meu(t.dataset.ev ? 'evol' : t.dataset.add === 'classe' ? '' : t.dataset.add || t.dataset.k === 'armadura' ? 'kit' : /^(evol|ascensao)/.test(t.dataset.k || '') ? 'evol' : /^(pred|pred2|foco|mais)/.test(t.dataset.k || '') ? 'base' : t.dataset.k === 'perPovo' ? 'per' : t.dataset.n === 'ouro' ? 'ouro' : '');
+    if (t.dataset.k === 'mais.modo') delete h.divisao;
+    else meu(t.dataset.ev ? 'evol' : t.dataset.add === 'classe' ? '' : t.dataset.add || t.dataset.k === 'armadura' ? 'kit' : /^(evol|ascensao)/.test(t.dataset.k || '') ? 'evol' : /^(pred|pred2|foco|mais)/.test(t.dataset.k || '') ? 'base' : t.dataset.k === 'perPovo' ? 'per' : t.dataset.n === 'ouro' ? 'ouro' : '');
     if (/^(?:outras\.\d+\.)?nivel$/.test(t.dataset.k || '')) { if (h.auto.evol) h.evol = {}; ajeita(); } else if (/^quando/.test(t.dataset.k || '') && h.auto.evol) h.evol = {};
     completar(); gravar(); tela([t.dataset.k, '']);
   });
