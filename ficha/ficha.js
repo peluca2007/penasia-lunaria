@@ -2187,7 +2187,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   const alterna = (l, v, max = 99) => { const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else if (l.length < max) l.push(v); };
   const slot = n => R.slotItem[n] ?? (/^(Ferramenta|Foco|Grim|Instr|Rede|Caderno|Pá$|Corda)/i.test(n) ? 1 : 0);
   function itemAnte() { h.itens = h.itens.filter(i => i.de !== 'ante'); const a = R.antes[h.ante]; if (a) h.itens.push({ nome: a.item[0].toUpperCase() + a.item.slice(1).replace(/^m /, 'm '), s: slotAnte(a.item), q: 1, de: 'ante' }); }
-  const slotAnte = t => { const k = C.itens.find(i => semAcento(t).includes(semAcento(i.nome.replace(/\s*\(.*/, '')))); return k ? L.slotsDe(k.slots) : /rede|lança|martelo|pá\b/i.test(t) ? 1 : 0; };
+  const slotAnte = t => { const k = C.itens.find(i => (' ' + semAcento(t) + ' ').includes(' ' + semAcento(i.nome.replace(/\s*\(.*/, '')) + ' ')); return k ? L.slotsDe(k.slots) : /rede|lança|martelo|pá\b/i.test(t) ? 1 : 0; };
   function kit() {
     const k = KIT[h.classe]; if (!k) return;
     h.itens = h.itens.filter(i => i.de !== 'kit'); h.armas = (k.w || []).map(w => Array.isArray(w) ? { nome: w[0], q: w[1] } : { nome: w, q: 1 });
