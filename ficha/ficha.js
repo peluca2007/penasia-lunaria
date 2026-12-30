@@ -1578,10 +1578,12 @@ function cumpre(R, h) {
 function distribuir(R, h) { sugere(R, h); cumpre(R, h); }
 function sugere(R, h) {
   for (const a of ATR) h.base[a] = 9;
+  /* o Avatar luta e conjura com o Foco: é nele que os pontos entram. Os outros ficam em 9, por causa da Harmonia. Ficha antiga segue como foi feita */
+  if (h.classe === 'avatar') { h.foco ||= 'sab'; if (h.auto?.sug === 2) h.pred = h.foco; }
   const pl = R.predLista(h); if (!pl.includes(h.pred)) h.pred = pl[0] || '';
   const p = R.povos[h.povo], pr = h.pred; if (!pr) return;
   if (p?.livre.length && !(p.id === 'humano' && h.mais.modo === 'todos')) { const l = p.livre.slice(); if (l.includes(2) && !p.mais[pr]) h.mais.m2 = pr; for (const n of l) { if (n === 2 && h.mais.m2 === pr) continue; const o = [pr, 'con', 'des', 'sab', 'car', 'int', 'for'].find(a => !p.mais[a] && !(n === 1 && h.mais.m2 === a)); h.mais['m' + n] = o; } }
-  if (h.classe === 'avatar') { h.foco ||= 'sab'; return; }
+  if (h.classe === 'avatar') return;
   const falta = 16 - R.calc({ ...h, nivel: 1, outras: [] }).V[pr], ordem = ['int', 'car', 'for', 'sab', 'des', 'con'].filter(a => a !== pr);
   if (/^(clerigo|paladino|guerreiro|barbaro|druida|patrulheiro|ladino|avatar)$/.test(h.classe) || R.povos[h.povo]?.mais.for) ordem.splice(ordem.indexOf('for'), 1);
   let q = Math.max(0, falta); h.base[pr] += q;
@@ -1629,8 +1631,10 @@ function montar(alvo, op) {
   try { const x = JSON.parse(localStorage.getItem(CHAVE)); if (x?.lista) loja = x; } catch {}
   const D = () => raiz.LunDesenhos || {}, FAZ = raiz.LunFolha.EXEMPLO;
   const estilos = Object.fromEntries([...(C.classes[0].feitos.find(f => f.nome === 'Estilo de Luta')?.h || '').matchAll(/<strong>(.*?):<\/strong>(.*?)<\/li>/g)].map(x => [x[1], primeira(x[2].replace(/<[^>]+>/g, '').trim())]));
-  const TUDO = () => ({ sub: 1, base: 1, per: 1, kit: 1, ouro: 1, magia: 1, evol: 1, esc: 1 });
+  const TUDO = () => ({ sub: 1, base: 1, per: 1, kit: 1, ouro: 1, magia: 1, evol: 1, esc: 1, sug: 2 });
   const F = raiz.LunFolha;
+  /* ficha guardada abre como foi salva: as sugestões só voltam quando a pessoa muda algo que mexe nelas */
+  let parada = false;
   let retorno = '', destino = '';
   let aba = 'paginas', lugar = 'faixa', pagN = 0, vaiPara = ''; const razao = { faixa: 3, outras: 5, espelho: 1.5, inteira: .72, recorte: .75 };
   const passos = () => PASSOS.filter(p => (p[0] !== 'magias' || r?.magia) && (p[0] !== 'escolhas' || (r?.opcoes?.length || R.vistas(h).some(v => v.nivel >= 7 && R.sub(v)))));
@@ -1638,7 +1642,7 @@ function montar(alvo, op) {
     /* ficha guardada antes de existirem os cinco lugares de imagem */
     if (f) { if (f.startsWith('data:')) { o.fotos.f1 = f; o.im.faixa = { u: 'minha:f1' }; } else o.im.faixa = { u: f }; o.foto = ''; }
     return R.renova(o); };
-  h = loja.lista.find(x => x.id === loja.atual); passo = h?.passoSalvo || passo; h = h ? normal(h) : null;
+  h = loja.lista.find(x => x.id === loja.atual); passo = h?.passoSalvo || passo; h = h ? normal(h) : null; parada = !!h?.classe;
   let relogio;
   const gravar = () => { if (!h) return; clearTimeout(relogio); relogio = setTimeout(() => {
     if (!h) return;
@@ -1646,7 +1650,7 @@ function montar(alvo, op) {
     loja.atual = h.id;
     try { localStorage.setItem(CHAVE, JSON.stringify(loja)); } catch { diz('O navegador não guardou a ficha. Salve o arquivo do herói para não perder.'); }
   }, 150); };
-  const abrir = (x, p = 'classe') => { h = normal(x); h.id ||= id(); passo = p; retorno = destino = ''; folhas = null; todos.clear(); abertos.clear(); aviso = ''; completar(); gravar(); tela(); raiz.scrollTo?.(0, 0); };
+  const abrir = (x, p = 'classe', nova) => { h = normal(x); parada = !nova && !!h.classe; h.id ||= id(); passo = p; retorno = destino = ''; folhas = null; todos.clear(); abertos.clear(); aviso = ''; completar(); gravar(); tela(); raiz.scrollTo?.(0, 0); };
 
   alvo.classList.add('lc');
   alvo.innerHTML = '<div class="lc-topo"><' + (op.site ? 'a href="' + op.site + '"' : 'div') + ' class="lc-marca">' + LUA + '<b>LUNÁRIA</b></' + (op.site ? 'a' : 'div') + '><span class="lc-onde">Criar ficha</span><button type="button" class="lc-ajuda" data-a="termo" data-v="" aria-label="O que significam as palavras">?</button><div class="lc-herois"></div></div><div class="lc-passos" role="navigation" aria-label="Passos"></div><div class="lc-faixa"></div><p class="lc-diz" role="status" hidden></p><div class="lc-corpo"><section class="lc-passo" tabindex="-1"></section><div class="lc-resumo" role="complementary" aria-label="Resumo do herói"></div></div><div class="lc-pe"></div><dialog class="lc-termo"><div></div></dialog><input class="lc-arq" type="file" accept=".json,application/json" hidden><input class="lc-img" type="file" accept="image/*" hidden>';
@@ -1696,10 +1700,11 @@ function montar(alvo, op) {
     ajeita();
   }
   /* a soma dos níveis nunca passa do nível do herói, e a primeira classe fica com 1 ou mais */
-  function ajeita() {
+  function ajeita(subiu) {
     h.outras = h.classe === 'avatar' ? [] : h.outras.filter(x => x.classe !== h.classe);
     for (let i = h.outras.length - 1, s = h.outras.reduce((q, x) => q + x.nivel, 0) + 1 - h.nivel; i >= 0 && s > 0; i--) { const tira = Math.min(s, h.outras[i].nivel); h.outras[i].nivel -= tira; s -= tira; }
-    h.outras = h.outras.filter(x => x.nivel > 0); if (h.auto.evol) h.evol = {};
+    h.outras = h.outras.filter(x => x.nivel > 0); if (subiu) return; /* subir de nível nunca desfaz o que já foi escolhido */
+    if (h.auto.evol) h.evol = {};
     if (h.auto.magia) for (const x of h.outras) Object.assign(x, { truques: [], magias: [], grimorio: [] });
   }
 
@@ -2033,11 +2038,12 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
       caixa.innerHTML = '<h2>Crie o seu herói sem ler o livro.</h2><p class="lc-dica">Uma pergunta por vez, tudo explicado. As contas saem sozinhas e, no fim, você baixa a ficha pronta para jogar.</p><div class="lc-linha"><button type="button" class="lc-bt forte" data-a="novo">Criar um herói</button><button type="button" class="lc-bt" data-a="sorte">Sortear um</button><button type="button" class="lc-bt" data-a="nara">Ver um pronto</button><button type="button" class="lc-bt" data-a="abrirArq">Abrir arquivo</button></div>' +
         (loja.lista.length ? '<h3>Meus heróis</h3><p class="lc-dica">Ficam guardados só neste navegador. Para levar a outro aparelho, use Salvar arquivo.</p><div class="lc-lista">' + loja.lista.map(x => '<div class="lc-item lc-meuheroi" style="--cor:' + (x.cor || CORES[F.rosto(x).classe] || '#8a3b12') + '"><button type="button" class="lc-heroi" data-a="abrir" data-v="' + x.id + '">' + (retrato(x) ? '<img alt="" src="' + retrato(x).u + '" style="object-position:' + retrato(x).p + '">' : LUA) + '<span><b>' + esc(x.nome || 'Sem nome') + '</b><small>' + esc([R.cls[x.classe]?.nome, R.povos[x.povo]?.nome, 'nível ' + x.nivel].filter(Boolean).join(' · ')) + '</small></span></button><button type="button" class="lc-link" data-a="copiar" data-v="' + x.id + '">Copiar</button><button type="button" class="lc-link" data-a="apagar" data-v="' + x.id + '">' + (apagar === x.id ? 'Apagar mesmo?' : 'Apagar') + '</button></div>').join('') + '</div>' : '') +
         '<h3>Nunca jogou RPG?</h3><div class="lc-coisas">' + [['s/mesa', 'É uma história contada em grupo', 'Uma pessoa é o Mestre: descreve o mundo e os inimigos. Cada um dos outros é um herói.'], ['s/coracao', 'Você diz o que o seu herói faz', 'Pular o muro, mentir para o guarda, acertar o monstro. Não existe lista: vale o que você imaginar.'], ['s/estrela', 'Quando pode dar errado, o dado decide', 'Role o dado de 20 lados e some o número da ficha. Tirou bastante? Deu certo.'], ['s/contrato', 'A ficha lembra quem você é', 'O que você sabe, o que carrega e quanto aguenta. É ela que vamos fazer agora.']].map(x => linhaIc(...x)).join('') + '</div>';
-      faixa(artes.capa, 'Criar ficha');
+      faixa(artes.capa, 'Criar ficha'); marcar();
       return;
     }
     r = R.calc(h);
     const l = passos(); if (!l.some(p => p[0] === passo)) passo = 'nome';
+    marcar();
     alvo.classList.toggle('lc-compacta', !['jeito', 'classe', 'caminho', 'ficha'].includes(passo));
     const k = l.findIndex(p => p[0] === passo), fim = k === l.length - 1;
     const feito = { jeito: h.jeito || h.classe, classe: h.classe, caminho: h.sub, povo: h.povo, passado: h.ante, talentos: h.classe && r.per.lista.length && h.per.length >= r.per.q, corpo: h.classe && !r.saldo && h.pred, equip: h.armas.length || h.itens.length, escolhas: r.opcoes.every(e => e.tem.length >= e.q) && !r.classes.some(q => q.duasSub?.pendente), magias: conjuros().some(q => q.H.truques.length || q.H.magias.length), nome: h.nome, divida: h.divida.quem };
@@ -2072,9 +2078,40 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     d.firstElementChild.innerHTML = t ? '<h3>' + t[1] + (t[0] !== t[1] && t[0].length < 3 ? ' (' + t[0] + ')' : '') + '</h3><p>' + t[2] + '</p>' + bt : '<h3>As palavras da ficha</h3><dl>' + TERMOS.map(x => '<dt>' + (x[0].length < 3 && x[0] !== 'po' ? x[0] + ', ' : '') + x[1] + '</dt><dd>' + x[2] + '</dd>').join('') + '</dl>' + bt;
     if (!d.open) d.showModal(); d.scrollTop = 0;
   }
+  /* o mesmo herói num nível mais baixo */
+  function noNivel(n) {
+    const x = { ...h, nivel: n, outras: h.outras.map(o => ({ ...o })) };
+    for (let i = x.outras.length - 1, s = x.outras.reduce((q, o) => q + o.nivel, 1) - n; i >= 0 && s > 0; i--) { const tira = Math.min(s, x.outras[i].nivel); x.outras[i].nivel -= tira; s -= tira; }
+    x.outras = x.outras.filter(o => o.nivel > 0); return x;
+  }
+  /* fica o que já estava e ainda vale; o que falta vem da sugestão */
+  const soma = (tem, vale, nova, q) => [...new Set([...tem.filter(x => vale.includes(x)), ...nova])].slice(0, q);
+  /* o Voltar do celular e do navegador volta um passo. Só no site: na Oficina o criador é uma janela */
+  let onde = null, voltando = false;
+  function marcar() {
+    if (!op.site) return;
+    const eu = { lc: h ? passo : 'inicio', id: h?.id || '' }, igual = (a, b) => a && b && a.lc === b.lc && a.id === b.id;
+    if (igual(onde, eu)) return;
+    try {
+      if (!onde || voltando) history.replaceState(eu, '');
+      else if (igual(history.state?.de, eu)) { onde = eu; history.back(); return; }
+      else history.pushState({ ...eu, de: onde }, '');
+    } catch {}
+    onde = eu;
+  }
+  if (op.site) raiz.addEventListener('popstate', e => {
+    const q = e.state; if (!q?.lc || onde && q.lc === onde.lc && q.id === onde.id) return;
+    const d = $('.lc-termo'); if (d.open) d.close();
+    onde = { lc: q.lc, id: q.id }; retorno = destino = ''; mapa = false;
+    const x = q.id && (h?.id === q.id ? h : loja.lista.find(x => x.id === q.id));
+    if (h && x !== h) ACOES.lista();
+    if (x && x !== h) { h = normal(x); parada = !!h.classe; folhas = null; }
+    if (x) { passo = q.lc; gravar(); } else onde = { lc: 'inicio', id: '' };
+    voltando = true; tela(); voltando = false; raiz.scrollTo(0, 0);
+  });
   /* Preenche sozinho tudo o que a pessoa ainda não mexeu. */
   function completar() {
-    const c = h && R.cls[h.classe], A = h?.auto; if (!c || !Object.keys(A).length) return;
+    const c = h && R.cls[h.classe], A = h?.auto; if (parada || !c || !Object.keys(A).length) return;
     if (A.sub && !h.sub) {
       h.sub = (c.subs.find(s => estrela(c, s)) || c.subs[0]).id;
       if (A.base === 0 && !R.predLista(h).includes(h.pred)) h.pred = R.predLista(h)[0] || '';
@@ -2083,23 +2120,28 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     if (A.base) { sugerir(); if (h.nivel >= 10 && !h.pred2) h.pred2 = segundos().find(a => a !== h.pred) || ''; }
     if (h.classe === 'avatar' && !h.resEsc?.length) h.resEsc = ['con', 'sab']; if (h.classe === 'andarilho-do-vazio' && h.sub === 'receptaculo' && !h.resEsc?.length) h.resEsc = ['sab'];
     if (A.evol && h.classe === 'andarilho-do-vazio' && R.sub(h)?.ancora === 'con') h.ascensao ||= 'des';
-    if (A.evol) for (const e of R.evolucoes(h)) if (!h.evol[e.id] && e.tipo !== 'car') { const usados = h.classe === 'avatar' && /^[3478]$/.test(e.n) ? R.evolucoes(h).filter(o => o.n === e.n).map(o => h.evol[o.id]?.v) : []; const x = R.calc(h), a = [h.pred, h.pred2, 'con', 'des', 'sab', 'for', 'car', 'int'].find(a => a && !usados.includes(a) && x.V[a] < x.teto[a]); if (a) h.evol[e.id] = { t: 'atr', v: a }; }
+    /* cada ponto entra como entraria naquele nível: assim, subir de nível só soma */
+    if (A.evol) for (const e of R.evolucoes(h)) if (!h.evol[e.id] && e.tipo !== 'car') {
+      const usados = h.classe === 'avatar' && /^[3478]$/.test(e.n) ? R.evolucoes(h).filter(o => o.n === e.n).map(o => h.evol[o.id]?.v) : [], x = R.calc(noNivel(e.n)), agora = R.calc(h);
+      const ordem = [h.classe === 'avatar' && h.foco, h.pred, e.n >= 10 && h.pred2, ...(h.classe === 'avatar' ? ['for'] : []), 'con', 'des', 'sab', 'for', 'car', 'int'].filter(a => a && !usados.includes(a));
+      const a = ordem.find(a => x.V[a] < x.teto[a] && agora.V[a] < agora.teto[a]); if (a) h.evol[e.id] = { t: 'atr', v: a };
+    }
     if (h.povo?.startsWith('animal') && !h.marca && A.base) h.marca = String(dado(12));
     if (A.per) {
       const M = R.calc(h).M, val = x => (R.calc0 ||= Object.fromEntries(C.pericias.map(p => [p.nome, p.atr]))) && UTEIS.indexOf(x) - 4 * M[R.calc0[x]], ord = l => l.slice().sort((a, b) => val(a) - val(b));
-      h.per = []; h.perLivres = []; h.esp = [];
+      const tinha = { per: h.per, livres: h.perLivres, esp: h.esp }; h.per = []; h.perLivres = []; h.esp = [];
       for (const v of R.vistas(h).slice(1)) { const x = h.outras[v.k], t = R.treino(h, v), P0 = R.calc(h).per; if (!t.direto && !x.per) x.per = ord(t.lista.filter(y => !P0.fixas.has(y)))[0]; }
       const u = R.povoPer(h).um; if (u && !u.includes(h.perPovo)) h.perPovo = ord(u)[0];
-      let P = R.calc(h).per; h.per = ord(P.lista.filter(x => !P.fixas.has(x))).slice(0, P.q);
-      P = R.calc(h).per; h.perLivres = ord(P.linhas.filter(x => !x.grau).map(x => x.nome)).slice(0, P.livres);
-      P = R.calc(h).per; { const l = ord(P.linhas.filter(x => x.grau && !P.dobraFixa.includes(x.nome)).map(x => x.nome)), m = P.margem?.length ? l.find(x => P.margem.includes(x)) : ''; h.esp = [...new Set([m, ...l])].filter(Boolean).slice(0, P.esp); }
+      let P = R.calc(h).per; { const l = ord(P.lista.filter(x => !P.fixas.has(x))); h.per = soma(tinha.per, l, l, P.q); }
+      P = R.calc(h).per; { const l = ord(P.linhas.filter(x => !x.grau).map(x => x.nome)); h.perLivres = soma(tinha.livres, l, l, P.livres); }
+      P = R.calc(h).per; { const l = ord(P.linhas.filter(x => x.grau && !P.dobraFixa.includes(x.nome)).map(x => x.nome)), m = P.margem?.length ? l.find(x => P.margem.includes(x)) : ''; h.esp = soma(tinha.esp.some(x => P.margem?.includes(x)) || !m ? tinha.esp : [m, ...tinha.esp], l, l, P.esp); }
     }
     const nE = L.ESTILO_NIVEL[h.classe]; if (A.kit) { kit(); for (let x; h.armas.length > 1 && (x = R.calc(h)).carga > x.cargaMax;) h.armas.pop(); const x = R.calc(h); if (x.carga > x.cargaMax && h.escudo) h.escudo = false; } if (nE && !h.estilo && R.vistas(h)[0].nivel >= nE) h.estilo = h.classe === 'patrulheiro' ? 'Arqueria' : 'Defesa';
     for (const x of h.outras) if (!x.estilo && x.nivel >= (L.ESTILO_NIVEL[x.classe] || 99)) x.estilo = ['Defesa', 'Duelo', 'Proteção'].find(e => h.estilo !== e && !h.outras.some(o => o.estilo === e));
     if (A.ouro && !h.ouroDado) { const [n, f] = (h.sub === 'bruxa-da-ganancia' ? '2d10' : L.OURO[h.classe] || '1d6').split('d').map(Number); h.ouroDado = 0; for (let i = 0; i < n; i++) h.ouroDado += dado(f); }
     if (A.magia) { r = R.calc(h); if (r.magia) pegaPrimeiras(); r = R.calc(h); }
     /* duas voltas: as Invocações dependem da Dádiva */
-    if (A.esc) { h.opcoes = {}; for (let v = 0; v < 2; v++) for (const e of R.calc(h).opcoes) if (e.tem.length < e.q) { const l = e.ops.map(o => o.nome); const de = x => e.k === 'maos' ? e.ops.find(o => o.nome === x).de : x, ja = new Set(); h.opcoes[e.k] = [...new Set([...e.tem, ...e.boas.filter(x => l.includes(x)), ...l])].filter(x => !ja.has(de(x)) && ja.add(de(x))).slice(0, e.q); } }
+    if (A.esc) { for (let v = 0; v < 2; v++) for (const e of R.calc(h).opcoes) if (e.tem.length < e.q) { const l = e.ops.map(o => o.nome); const de = x => e.k === 'maos' ? e.ops.find(o => o.nome === x).de : x, ja = new Set(); h.opcoes[e.k] = [...new Set([...e.tem, ...e.boas.filter(x => l.includes(x)), ...l])].filter(x => !ja.has(de(x)) && ja.add(de(x))).slice(0, e.q); } }
   }
   const miniaturas = () => !h.classe || !h.povo ? '' : 'PV&nbsp;<b>' + (r.pv ?? '?') + '</b> CA&nbsp;<b>' + r.ca + '</b>' + (r.magia?.pm ? ' PM&nbsp;<b>' + r.magia.pm + '</b>' : '');
   const retrato = x => F.imagem(x, 'faixa', artes) || artes[x.classe];
@@ -2169,8 +2211,16 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   const BOAS = ['Faísca Teimosa', 'Mãozinha', 'Luz de Casa', 'Ponto de Costura', 'Roupa de Retalho', 'Porta Fechada', 'Purpurina', 'Faro de Magia', 'Graça à Mesa', 'Vai Buscar!', 'Sono Falador', 'Amizade Inventada', 'Cama de Gato', 'Deve Ser o Vento', 'Fogueira do Exílio', 'Pedágio', 'Sem os Pés no Chão', 'Hora Emprestada'];
   function pegaBoas(m) {
     const h = m.H, peso = x => { const i = BOAS.indexOf(x); return i < 0 ? 99 : i; }, de = k => R.opcoesMagia(m, k).filter(x => !m.sempre.includes(x)).sort((a, b) => peso(a) - peso(b));
-    h.truques = m.truques ? de(0).slice(0, m.truques) : []; h.magias = []; h.grimorio = []; if (!m.magias) return;
-    const l = Array.from({ length: m.circ }, (_, i) => de(i + 1)); for (let v = 0; h.magias.length < m.magias && l.some(x => x.length); v++) { const x = l[l.length - 1 - v % l.length]; if (x.length) h.magias.push(x.shift()); }
+    const vale = l => l.filter(x => R.magias[x] && !m.sempre.includes(x)), l = Array.from({ length: m.circ }, (_, i) => de(i + 1)), todas = l.flat();
+    if (m.truques != null) h.truques = m.truques ? soma(vale(h.truques), de(0), de(0), m.truques) : [];
+    /* do círculo mais alto para o mais baixo, uma de cada vez, sem tirar nenhuma das que já sabe */
+    const enche = (tem, q, fora = []) => { const f = l.map(c => c.filter(x => !tem.includes(x) && !fora.includes(x))); for (let v = 0; tem.length < q && f.some(x => x.length); v++) { const x = f[f.length - 1 - v % f.length]; if (x.length) tem.push(x.shift()); } return tem; };
+    const livro = m.grim ? soma([...h.magias, ...h.grimorio], todas, [], m.grim) : [];
+    h.magias = m.magias ? enche(soma(h.magias, todas, [], m.magias), 0) : [];
+    if (m.grim) { /* o grimório cresce primeiro; dele saem as preparadas */
+      enche(livro, m.grim); for (const x of livro) if (h.magias.length < m.magias && !h.magias.includes(x)) h.magias.push(x);
+      h.grimorio = livro.filter(x => !h.magias.includes(x));
+    } else { h.grimorio = []; if (m.magias) enche(h.magias, m.magias); }
   }
   function pegaPrimeiras() { const x = primeiras(); if (!x) return conjuros().forEach(pegaBoas); h.truques = x[0].slice(); const m = r.magia; h.magias = x[1].filter(y => !m.sempre.includes(y)).slice(0, m.magias); h.grimorio = m.grim ? x[1].filter(y => !h.magias.includes(y)) : []; }
   function sortear() {
@@ -2178,7 +2228,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     h = normal({ id: id() }); const c = um(C.classes); h.classe = c.id; h.sub = um(c.subs).id; h.povo = um(C.povos.filter(p => !p.raro)).id; h.ante = um(C.antecedentes).id; itemAnte();
     h.auto = TUDO();
     const d = C.dividas[dado(20) - 1]; h.divida.quem = d;
-    abrir(h, 'nome');
+    abrir(h, 'nome', true);
   }
   const NARA = { classe: 'guerreiro', sub: 'guardiao-tita', povo: 'humano', mais: { m2: 'for', m1: 'con' }, ante: 'coveiro', base: { for: 14, des: 9, con: 9, int: 6, sab: 9, car: 7 }, pred: 'for', estilo: 'Defesa', per: ['Atletismo', 'Percepção'], perLivres: ['Sobrevivência'], armadura: 'Cota de malha', escudo: true, armas: [{ nome: 'Picareta de guerra', q: 1 }], itens: [{ nome: 'Pacote de explorador', tem: 'Mochila, saco de dormir, 4 tochas, pederneira, 3 rações, cantil, corda', s: 2, q: 1, de: 'kit' }, { nome: 'Pá', s: 1, q: 1, de: 'ante' }], ouroDado: 6, nome: 'Nara', frase: 'Uma coveira que perdeu o barco.', idiomas: 'Comum e Aquático', ferramentas: 'Navegador', resposta: 'O nome de quem eu enterrei.', divida: { quem: 'Anselmo, meu cunhado', quita: 'Um barco de pesca. Custa 150 po. Para Nara, 180.', nunca: 'Ele conta no porto. Ninguém mais embarca comigo.' } };
   const baixa = (blob, nome) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); setTimeout(() => a.remove(), 1000); setTimeout(() => URL.revokeObjectURL(a.href), 30000); };
@@ -2220,7 +2270,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     semFundo: () => { semFundo(h.im[lugar].u.slice(6)); return 'nada'; },
     maisContador: () => { h.contadores.push({ nome: '', q: 3, volta: 'descanso longo' }); }, tiraContador: v => { h.contadores.splice(+v, 1); },
 
-    classe: v => { if (h.classe !== v) { const manual = h.auto.base === 0 || !!h.divisao; h.classe = v; h.sub = ''; h.duasSub = null; h.per = []; h.esp = []; h.pred = ''; h.pred2 = ''; h.estilo = ''; h.truques = []; h.magias = []; h.grimorio = []; h.resEsc = ''; h.evol = {}; h.opcoes = {}; h.fora = []; h.ouroDado = null; if (h.auto.ouro) h.ouro = null; Object.assign(h.auto, { sub: 1, base: manual ? 0 : 1, per: 1, magia: 1, evol: 1, esc: 1 }); delete h.divisao; ajeita(); } return 'escolha'; },
+    classe: v => { if (h.classe !== v) { const manual = h.auto.base === 0 || !!h.divisao; h.classe = v; h.sub = ''; h.duasSub = null; h.per = []; h.esp = []; h.pred = ''; h.pred2 = ''; h.estilo = ''; h.truques = []; h.magias = []; h.grimorio = []; h.resEsc = ''; h.evol = {}; h.opcoes = {}; h.fora = []; h.ouroDado = null; if (h.auto.ouro) h.ouro = null; Object.assign(h.auto, { sub: 1, base: manual ? 0 : 1, per: 1, magia: 1, evol: 1, esc: 1, sug: 2 }); delete h.divisao; ajeita(); } return 'escolha'; },
     sub: v => { if (h.sub !== v) h.duasSub = null; h.sub = v; const p = R.predLista(h); if (p.length === 1) h.pred = p[0]; if (h.auto.magia) { h.truques = []; h.magias = []; h.grimorio = []; } return 'escolha'; },
     subDe: v => { const [k, s] = v.split(':'), x = h.outras[+k]; if (x.sub !== s) x.duasSub = null; x.sub = s; if (h.auto.magia) Object.assign(x, { truques: [], magias: [], grimorio: [] }); },
     tiraClasse: v => { h.outras.splice(+v, 1); ajeita(); },
@@ -2237,7 +2287,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
       Object.assign(h, { base, pred, mais, foco, divisao: v });
       h.auto.base = 0;
     },
-    menos: v => { h.base[v]--; }, mais: v => { h.base[v]++; }, zerar: () => { for (const a of ATR) h.base[a] = 9; }, sugerir,
+    menos: v => { h.base[v]--; }, mais: v => { h.base[v]++; }, zerar: () => { for (const a of ATR) h.base[a] = 9; }, sugerir: () => { h.auto.sug = 2; sugerir(); },
     kit, escudo: () => { h.escudo = !h.escudo; }, domina: v => { h.armas[+v].dom = true; },
     qtd: v => { const [k, i, d] = v.split(':'), x = h[k][+i]; x.q = (x.q || 1) + +d; if (x.q < 1) h[k].splice(+i, 1); },
     outro: () => { const n = $('.lc-outro').value.trim(); if (n) h.itens.push({ nome: n, s: +$('.lc-outroS').value, q: 1 }); },
@@ -2280,6 +2330,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     const b = e.target.closest('[data-a]'); if (!b || !alvo.contains(b) || b.disabled) return;
     const a = b.dataset.a, v = b.dataset.v ?? ''; if (a !== 'apagar') apagar = false;
     const f = ACOES[a](v); if (f === 'nada') return;
+    if (/^(classe|sub|subDe|tiraClasse|povo|ante|sugerir|kit|primeiras)$/.test(a)) parada = false;
     meu(DONO[a]); if (VOLTA[a]) h.auto[VOLTA[a]] = 1;
     if (h) { completar(); gravar(); } tela([a, v]);
     if (f === 'topo') {
@@ -2296,7 +2347,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     else if (f) caixa.querySelector('.placa[aria-pressed=true]')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
   alvo.addEventListener('change', e => {
-    const t = e.target;
+    const t = e.target, nivelAntes = h?.nivel;
     if (t.matches('.lc-arq')) { const a = t.files[0]; t.value = ''; if (a) a.text().then(x => { const o = JSON.parse(x); if (o.lunaria !== 'ficha') throw 0; delete o.id; abrir(o, 'ficha'); }).catch(() => diz('Esse arquivo não é de uma ficha de Lunária.')); return; }
     if (t.matches('.lc-img')) { const a = t.files[0]; t.value = ''; if (a) entra(a); return; }
     if (t.dataset.pg) { const k = t.dataset.pg; h.pag[k] = { junto: true, fora: false }[t.value] ?? (k === 'notas' ? +t.value : t.value); gravar(); tela(); return; }
@@ -2316,7 +2367,8 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     else return;
     if (t.dataset.k === 'mais.modo') delete h.divisao;
     else meu(t.dataset.ev ? 'evol' : t.dataset.add === 'classe' ? '' : t.dataset.add || t.dataset.k === 'armadura' ? 'kit' : /^(evol|ascensao)/.test(t.dataset.k || '') ? 'evol' : /^(pred|pred2|foco|mais)/.test(t.dataset.k || '') ? 'base' : t.dataset.k === 'perPovo' ? 'per' : t.dataset.n === 'ouro' ? 'ouro' : '');
-    if (/^(?:outras\.\d+\.)?nivel$/.test(t.dataset.k || '')) { if (h.auto.evol) h.evol = {}; ajeita(); } else if (/^quando/.test(t.dataset.k || '') && h.auto.evol) h.evol = {};
+    if (t.dataset.add === 'classe' || /nivel$|^quando|duasSub|^(pred|foco|mais|ascensao)/.test(t.dataset.k || '')) parada = false;
+    if (/^(?:outras\.\d+\.)?nivel$/.test(t.dataset.k || '')) { ajeita(t.dataset.k === 'nivel' && h.nivel >= nivelAntes); } else if (/^quando/.test(t.dataset.k || '') && h.auto.evol) h.evol = {};
     completar(); gravar(); tela([t.dataset.k, '']);
   });
   alvo.addEventListener('input', e => {
