@@ -467,7 +467,7 @@ async function abreTexto(p,id){
     secAberta=-1;blocos=[];$('faixa').innerHTML='';$('faixa').className='';pinta_(S);$('passos').innerHTML='';art.innerHTML='<p class="aviso">Abrindo…</p>';
     let d;try{d=await pega('s-'+S.id)}catch{if(eu!==pedido)return;art.innerHTML='<div class="aviso"><p>Este capítulo não abriu.</p><button>Tentar de novo</button></div>';art.querySelector('button').onclick=()=>abreTexto(p,id);return}
     if(eu!==pedido)return;
-    art.innerHTML=d.html;secAberta=s;
+    art.classList.remove('filtrando');art.innerHTML=d.html;secAberta=s;
     $('faixa').className='faixao'+(S.arte?'':' sem');
     $('faixa').innerHTML=`${figura(S,'arte')}<p class="de">${esc(S.g)}</p><h1>${esc(S.t)}</h1><div class="lgz"></div><p>${esc(S.sub||'Página '+imp(S.p)+' do livro')}</p>`;
     art.querySelectorAll('.linha>div').forEach(e=>{if(/^\S{1,3}$/.test(e.textContent.trim())&&!e.querySelector('img'))e.classList.add('nu')});
@@ -577,8 +577,10 @@ document.addEventListener('keydown',e=>{
 /* ---- busca ---- */
 const TR={};for(let i=192;i<384;i++){const c=String.fromCharCode(i);TR[c]=c.normalize('NFD')[0]}
 const limpa=s=>s.replace(/[\u00c0-\u017f]/g,c=>TR[c]).toLowerCase();
-let VOC=null;const SIN={exausto:['exaustao'],exausta:['exaustao'],impedido:['contido'],preso:['agarrado','contido'],veneno:['envenenado'],medo:['amedrontado'],desmaiado:['inconsciente'],mana:['pm'],mp:['pm'],hp:['pv'],vida:['pv'],ac:['ca'],dc:['cd'],stun:['atordoado'],grapple:['agarrado'],prone:['caido'],fireball:['bola de fogo'],descanso:['descanso'],critico:['critico','acerto critico']};
+let VOC=null;const SIN={exausto:['exaustao'],subo:['subir'],subi:['subir'],sobe:['subir'],upar:['subir'],ressuscitar:['reviver','ressurreicao'],ressuscita:['reviver','ressurreicao'],reviver:['ressurreicao'],ressurreicao:['reviver'],exausta:['exaustao'],impedido:['contido'],preso:['agarrado','contido'],veneno:['envenenado'],medo:['amedrontado'],desmaiado:['inconsciente'],mana:['pm'],mp:['pm'],hp:['pv'],vida:['pv'],ac:['ca'],dc:['cd'],stun:['atordoado'],grapple:['agarrado'],prone:['caido'],fireball:['bola de fogo'],descanso:['descanso'],critico:['critico','acerto critico']};
 let base_=null,lim=40,vez=0;
+/* palavras de pergunta, que não ajudam a achar */
+const VAZIAS=new Set('o a os as um uma uns umas de do da dos das em no na nos nas por pelo pela para pra pro com que e ou eu me meu minha meus minhas seu sua qual quais quanto quanta quantos quantas custa custam custo preco valor como onde quando quem faz faco fazer posso pode podem tem tenho ter ser sou sao esta funciona funcionam serve significa vale explica regra regras'.split(' '));
 function abreBusca(){if(!$('busca').open){$('busca').showModal();sobre.abre()}$('q').focus();$('q').select();busca()}
 $('bBusca').onclick=abreBusca;$('fBusca').onclick=()=>$('busca').close();$('busca').addEventListener('close',()=>sobre.fecha());
 $('busca').addEventListener('click',e=>{if(e.target===$('busca'))$('busca').close()});
@@ -603,15 +605,23 @@ async function busca(){
       A.push([n,o])}
     return A;
   };
-  let A=acha(ts),perto='';
+  let A=acha(ts),perto='',parte=false;
+  const uteis=ts.filter(t=>!VAZIAS.has(t));
+  if(uteis.length&&uteis.length<ts.length){/* pergunta inteira: junta o que as palavras úteis acham */
+    const ja=new Map(A.map(([n,o])=>[o,n+4])),po=ts.some(t=>/^(quant|cust|prec|valor)/.test(t))&&new RegExp(re(uteis.join(' '))+'.{0,14}\\d po');
+    for(const[n,o]of acha(uteis))ja.set(o,Math.max(ja.get(o)||0,n+(po&&po.test(o.nx)?60:0)));
+    A=[...ja].map(([o,n])=>[n,o]);ts.splice(0,ts.length,...uteis)}
   if(!A.length){/* erro de digitação: procura o título mais parecido */
     const d=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};
     const pal=VOC??=[...new Set(base_.flatMap(o=>o.nt.split(/[^a-z0-9]+/)))].filter(w=>w.length>3);
     const tt=ts.map(t=>{if(t.length<4||base_.some(o=>o.nt.includes(t)))return t;let m=t,k=t.length>6?3:2;for(const w of pal){if(Math.abs(w.length-t.length)<k){const x=d(t,w);if(x<k){k=x;m=w}}}return m});
     if(tt.join()!==ts.join()){A=acha(tt);if(A.length){perto=tt.join(' ');ts.splice(0,ts.length,...tt)}}
   }
+  if(!A.length&&ts.length>1){/* nenhuma página tem todas: mostra as que têm mais palavras */
+    const c=new Map();for(const t of ts)for(const[n,o]of acha([t])){const v=c.get(o)||[0,0];c.set(o,[v[0]+1,v[1]+n])}
+    const m=Math.max(0,...[...c.values()].map(v=>v[0]));A=[...c].filter(([,v])=>v[0]===m).map(([o,v])=>[v[1],o]);parte=A.length>0}
   A.sort((a,b)=>b[0]-a[0]||a[1].p-b[1].p);
-  R.innerHTML=`<p>${perto?`Mostrando “${esc(perto)}”. `:''}${A.length?A.length+(A.length>1?' resultados':' resultado'):'Nada encontrado. Tente uma palavra mais curta.'}</p>`+A.slice(0,lim).map(([,o])=>{
+  R.innerHTML=`<p>${perto?`Mostrando “${esc(perto)}”. `:''}${parte?'Nada com todas as palavras. O mais perto: ':''}${A.length?A.length+(A.length>1?' resultados':' resultado'):'Nada encontrado. Tente uma palavra mais curta.'}</p>`+A.slice(0,lim).map(([,o])=>{
     let i=o.nx.indexOf(ts.join(' '));if(i<0)i=Math.min(...ts.map(t=>o.nx.indexOf(t)).filter(x=>x>=0));if(!isFinite(i))i=0;
     let a=Math.max(0,i-60);if(a)a=o.x.indexOf(' ',a)+1||a;const c=o.x.slice(a,a+190);
     return`<a href="#${esc(o.i)}" data-p="${+o.p}"><b>${marca(o.t,ts)}</b><small>${o.a&&(SIN[ts.join(' ')]||ts).some(t=>limpa(o.a).includes(t))?'antes '+marca(o.a,ts)+' · ':''}${o.k?esc(o.k)+' · ':''}${esc(I.secoes[o.s]?.t||'')}, página ${imp(o.p)}</small><span>${a?'…':''}${marca(c,ts)}${a+190<o.x.length?'…':''}</span></a>`}).join('')+(A.length>lim?'<button id="mais">Mostrar mais</button>':'');
