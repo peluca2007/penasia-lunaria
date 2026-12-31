@@ -1927,6 +1927,239 @@ function ganhosNivel(antes, depois) {
   return { frases, poderes };
 }
 
+const CHAVE_MESA = 'lunaria-mesa-v1';
+const inteiroMesa = (v, max = Number.MAX_SAFE_INTEGER) =>
+  Math.min(max, Math.max(0, Number.isFinite(+v) ? Math.trunc(+v) : 0));
+// Contadores que começam vazios têm saldo negativo quando ganham pontos.
+const gastoMesa = (o, v) => o.ganha ? -inteiroMesa(-v, o.q) : inteiroMesa(v, o.q);
+const restoMesa = (o, s) => (o.ganha ? 0 : o.q) - (s.usosGastos[o.chave] || 0);
+
+function voltaMesa(v) {
+  const rotulo = String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const creditos = rotulo.match(/^no descanso longo, viram (\d+)$/);
+  if (creditos) return { longo: +creditos[1] };
+  switch (rotulo) {
+    case 'descanso curto': return { curto: 'cheio', longo: 'cheio' };
+    case 'descanso longo': return { longo: 'cheio' };
+    case 'descanso longo, e uma no curto': return { curto: 1, longo: 'cheio' };
+    case 'fim da luta':
+    case 'próxima luta':
+    case 'por luta': return { luta: 'cheio' };
+    case 'somem no fim da luta': return { luta: 'vazio' };
+    case '10 minutos depois da luta, somem': return { depoisDaLuta: 'vazio' };
+    case 'a luta acaba, e você sofre o que sobrou': return { luta: 'dano' };
+    default: return { manual: true };
+  }
+}
+
+function limitesMesa(r) {
+  const magia = r.magia;
+  const pm = magia?.pm || 0;
+  const custos = pm ? (magia.custo || L.CUSTO).slice(1, (magia.paga ?? magia.circ) + 1) : [];
+  const dados = {};
+  for (const c of r.classes) if (c.dado) dados[c.dado] = (dados[c.dado] || 0) + c.n;
+  const principais = r.recursos?.principal || [], usos = r.recursos?.usos || [];
+  const recursos = new Map(), nomes = new Set();
+  function inclui(o, grupo, base = o.nome) {
+    const q = inteiroMesa(o.q);
+    const prefixo = grupo + ':' + encodeURIComponent(o.id || base);
+    let chave = prefixo;
+    for (let i = 2; recursos.has(chave); i++) chave = prefixo + ':' + i;
+    const volta = o.id === 'copo' ? 'descanso longo' :
+      o.id === 'furia' && q ? 'descanso longo, e uma no curto' : o.volta || '';
+    recursos.set(chave, { ...o, q, volta, chave, grupo, retorno: voltaMesa(volta) });
+    if (!o.de) nomes.add(o.nome);
+  }
+  for (const o of principais) inclui(o.tipo === 'copo' ? { ...o, q: o.critico, ganha: true } : o, 'principal');
+  if (magia?.espacos && !principais.some(o => o.id === 'pacto')) {
+    inclui({ id: 'pacto', nome: 'Espaços de Pacto', q: magia.espacos, volta: 'descanso curto',
+      d: 'olho', extra: ['Círculo', (magia.pacto || magia).circ + 'º'] }, 'principal');
+  }
+  for (const o of usos) {
+    const nome = o.de === 'Fragmento' ? o.nome.replace(/^(Fúria|Inspiração) \(.+\)$/, '$1') : o.nome;
+    inclui(o, o.de || 'uso', nome);
+  }
+  for (const o of r.reservas || []) if (o.nome !== 'PM' && !nomes.has(o.nome)) inclui(o, 'reserva');
+  for (const o of r.usos || []) {
+    const nome = o.nome.replace(/^(Inspiração|Espaços de Pacto) \(.+\)$/, '$1');
+    if (!nomes.has(nome)) inclui(o, 'uso', nome);
+  }
+  return { pv: r.pv, pm, custos, dados, recursos };
+}
+
+function estadoMesa(l, salvo = {}) {
+  const s = {
+    pvGasto: 0, pmGasto: inteiroMesa(salvo.pmGasto, l.pm),
+    temporarios: inteiroMesa(salvo.temporarios), sucessos: inteiroMesa(salvo.sucessos, 3),
+    falhas: inteiroMesa(salvo.falhas, 3), exaustao: inteiroMesa(salvo.exaustao, 6),
+    sonoPilha: !!salvo.sonoPilha,
+    condicoes: [...new Set(salvo.condicoes || [])],
+    dadosGastos: { ...salvo.dadosGastos }, usosGastos: { ...salvo.usosGastos },
+    marcacoes: { ...salvo.marcacoes }
+  };
+  s.pvGasto = inteiroMesa(salvo.pvGasto, maxPVMesa(l, s));
+  for (const [d, q] of Object.entries(l.dados)) s.dadosGastos[d] = inteiroMesa(s.dadosGastos[d], q);
+  for (const [k, o] of l.recursos) s.usosGastos[k] = gastoMesa(o, s.usosGastos[k]);
+  if (pvMesa(l, s) > 0) { s.sucessos = 0; s.sonoPilha = false; }
+  return s;
+}
+
+const maxPVMesa = (l, s) => s.exaustao >= 4 ? Math.max(1, Math.floor(l.pv / 2)) : l.pv;
+const pvMesa = (l, s) => maxPVMesa(l, s) - s.pvGasto;
+const pmMesa = (l, s) => l.pm - s.pmGasto;
+const morteMesa = (l, s) => pvMesa(l, s) ? '' :
+  s.sonoPilha ? 'Seu herói dorme e acorda em 1 hora, com 1 PV.' :
+    s.falhas === 3 ? 'Seu herói morreu.' : s.sucessos === 3 ? 'Seu herói está estável.' : '';
+
+function danoMesa(l, s, valor) {
+  const absorve = Math.min(s.temporarios, valor);
+  s.temporarios -= absorve;
+  s.pvGasto = Math.min(maxPVMesa(l, s), s.pvGasto + valor - absorve);
+}
+
+function curaMesa(l, s, valor, tiraFalha = true) {
+  const estavaEmZero = pvMesa(l, s) === 0;
+  s.pvGasto = Math.max(0, s.pvGasto - valor);
+  if (estavaEmZero && pvMesa(l, s) > 0) {
+    s.sucessos = 0;
+    s.sonoPilha = false;
+    if (tiraFalha) s.falhas = Math.max(0, s.falhas - 1);
+  }
+}
+
+function exaustaoMesa(l, s, valor) {
+  const antes = pvMesa(l, s);
+  s.exaustao = inteiroMesa(valor, 6);
+  s.pvGasto = Math.max(0, maxPVMesa(l, s) - antes);
+}
+
+function voltaUsosMesa(l, s, quando) {
+  for (const [k, o] of l.recursos) {
+    const volta = o.retorno[quando];
+    if (volta === 'dano') {
+      const sobra = restoMesa(o, s), antes = pvMesa(l, s);
+      s.pvGasto = Math.min(maxPVMesa(l, s), s.pvGasto + sobra);
+      if (antes && !pvMesa(l, s)) s.sonoPilha = true;
+    }
+    if (['vazio', 'dano'].includes(volta)) s.usosGastos[k] = o.ganha ? 0 : o.q;
+    else if (volta === 'cheio') s.usosGastos[k] = 0;
+    else if (typeof volta === 'number') s.usosGastos[k] = o.ganha ?
+      -Math.min(o.q, volta) : Math.max(0, s.usosGastos[k] - volta);
+  }
+}
+
+function descansoMesa(l, s, a) {
+  const abrigo = a.tipo === 'longo' ? inteiroMesa(a.abrigo, 3) : 0;
+  voltaUsosMesa(l, s, abrigo >= 2 ? 'longo' : 'curto');
+  if (abrigo < 2) {
+    for (const [d, q] of Object.entries(l.dados)) {
+      s.dadosGastos[d] += inteiroMesa(a.dados?.[d], q - s.dadosGastos[d]);
+    }
+    curaMesa(l, s, inteiroMesa(a.cura));
+    return;
+  }
+  if (abrigo === 2) {
+    curaMesa(l, s, Math.max(0, Math.floor(maxPVMesa(l, s) / 2) - pvMesa(l, s)), false);
+    s.pmGasto = Math.min(s.pmGasto, Math.ceil(l.pm / 2));
+    return;
+  }
+  exaustaoMesa(l, s, s.exaustao - 1);
+  curaMesa(l, s, maxPVMesa(l, s), false);
+  s.falhas = Math.max(0, s.falhas - 1);
+  s.pmGasto = s.temporarios = 0;
+  let recupera = Math.max(1, Math.floor(Object.values(l.dados).reduce((a, b) => a + b, 0) / 2));
+  for (const d of Object.keys(l.dados).reverse()) {
+    const q = Math.min(recupera, s.dadosGastos[d]);
+    s.dadosGastos[d] -= q;
+    recupera -= q;
+  }
+}
+
+function mesaDe(l, registro = {}) {
+  let estado = estadoMesa(l, registro.estado), historico = (registro.historico || []).slice(-20);
+  return {
+    get estado() { return copia(estado); },
+    get podeDesfazer() { return historico.length > 0; },
+    registro: () => copia({ estado, historico }),
+    desfazer() {
+      if (!historico.length) return false;
+      estado = estadoMesa(l, historico.pop());
+      return true;
+    },
+    agir(a) {
+      const s = copia(estado), q = inteiroMesa(a.q), recurso = l.recursos.get(a.chave);
+      switch (a.tipo) {
+        case 'dano': danoMesa(l, s, q); break;
+        case 'cura': curaMesa(l, s, q); break;
+        case 'temporarios': s.temporarios = Math.max(s.temporarios, q); break;
+        case 'exaustao': exaustaoMesa(l, s, q); break;
+        case 'sucessos':
+        case 'falhas':
+          if (!pvMesa(l, s) && !s.sonoPilha && q >= 1 && q <= 3) s[a.tipo] = s[a.tipo] >= q ? q - 1 : q;
+          break;
+        case 'acordar': if (s.sonoPilha) curaMesa(l, s, 1, false); break;
+        case 'condicao':
+          s.condicoes = s.condicoes.includes(a.nome) ? s.condicoes.filter(x => x !== a.nome) : [...s.condicoes, a.nome];
+          break;
+        case 'pm':
+          if (a.devolve) s.pmGasto = Math.max(0, s.pmGasto - q);
+          else if (q <= pmMesa(l, s)) s.pmGasto += q;
+          break;
+        case 'uso':
+          if (recurso?.q) s.usosGastos[a.chave] = gastoMesa(recurso, s.usosGastos[a.chave] + (a.devolve ? -q : q));
+          break;
+        case 'voltou':
+          if (recurso?.retorno.manual) s.usosGastos[a.chave] = 0;
+          break;
+        case 'marcacao':
+          if (recurso?.opcoes?.some(([nome]) => nome === a.nome)) {
+            s.marcacoes[a.chave] = s.marcacoes[a.chave] === a.nome ? '' : a.nome;
+          }
+          break;
+        case 'dado':
+          if (l.dados[a.chave]) s.dadosGastos[a.chave] = inteiroMesa(s.dadosGastos[a.chave] + (a.devolve ? -q : q), l.dados[a.chave]);
+          break;
+        case 'curto':
+        case 'longo': descansoMesa(l, s, a); break;
+        case 'luta':
+        case 'depoisDaLuta': voltaUsosMesa(l, s, a.tipo); break;
+      }
+      if (JSON.stringify(s) === JSON.stringify(estado)) return false;
+      historico = [...historico.slice(-19), estado];
+      estado = s;
+      return true;
+    }
+  };
+}
+
+function guardarMesas(acesso, avisar) {
+  const pendentes = new Map();
+  let avisou = false;
+  const falhou = () => { if (!avisou) { avisou = true; avisar(); } };
+  const ler = () => JSON.parse(acesso().getItem(CHAVE_MESA) || '{}') || {};
+  return {
+    ler(id) {
+      if (pendentes.has(id)) return pendentes.get(id);
+      try {
+        const mesas = ler();
+        return Object.hasOwn(mesas, id) ? mesas[id] : undefined;
+      } catch { falhou(); }
+    },
+    gravar(id, registro) {
+      pendentes.set(id, registro);
+      try {
+        const mesas = ler();
+        for (const [k, valor] of pendentes) {
+          if (valor == null) delete mesas[k];
+          else Object.defineProperty(mesas, k, { value: valor, enumerable: true, configurable: true });
+        }
+        acesso().setItem(CHAVE_MESA, JSON.stringify(mesas));
+        pendentes.clear();
+      } catch { falhou(); }
+    }
+  };
+}
+
 function montar(alvo, op) {
   const { catalogo: C, artes } = op, R = L.criar(C), { CORES, LUA } = raiz.LunFolha;
   for (const k of ['borda', 'mancha', 'desfaz', 'chao']) alvo.style.setProperty('--m-' + k, 'url(' + artes['_' + k].u + ')');
@@ -1936,6 +2169,7 @@ function montar(alvo, op) {
   const estilos = Object.fromEntries([...(C.classes[0].feitos.find(f => f.nome === 'Estilo de Luta')?.h || '').matchAll(/<strong>(.*?):<\/strong>(.*?)<\/li>/g)].map(x => [x[1], primeira(x[2].replace(/<[^>]+>/g, '').trim())]));
   const TUDO = () => ({ sub: 1, base: 1, per: 1, kit: 1, ouro: 1, magia: 1, evol: 1, esc: 1, sug: 2 });
   const F = raiz.LunFolha;
+  let mesaAtiva, limitesAtuais;
   /* ficha guardada abre como foi salva: as sugestões só voltam quando a pessoa muda algo que mexe nelas */
   let parada = false, nivelando = null, ultimoNivel = null, voltarNivelAoReabrir = false;
   let retorno = '', destino = '';
@@ -1969,13 +2203,31 @@ function montar(alvo, op) {
     }
   };
   const gravar = () => { confereDesfazer(); if (!h) return; clearTimeout(relogio); relogio = setTimeout(gravarAgora, 150); };
-  const abrir = (x, p = 'classe', nova) => { nivelando = ultimoNivel = null; h = normal(x); parada = !nova && !!h.classe; h.id ||= id(); passo = p; retorno = destino = ''; folhas = null; todos.clear(); abertos.clear(); aviso = ''; completar(); gravar(); tela(); raiz.scrollTo?.(0, 0); };
+  const abrir = (x, p = 'classe', nova) => {
+    if (mesaAtiva) {
+      if (dialogoMesa.open) dialogoMesa.close();
+      mesaAtiva = limitesAtuais = null;
+      const { lcMesa, ...atual } = history.state || {};
+      if (lcMesa) try { history.replaceState(atual, ''); } catch {}
+    }
+    nivelando = ultimoNivel = null; h = normal(x); parada = !nova && !!h.classe; h.id ||= id(); passo = p; retorno = destino = ''; folhas = null; todos.clear(); abertos.clear(); aviso = ''; completar(); gravar(); tela(); raiz.scrollTo?.(0, 0);
+  };
 
   alvo.classList.add('lc');
   alvo.innerHTML = '<div class="lc-topo"><' + (op.site ? 'a href="' + op.site + '"' : 'div') + ' class="lc-marca">' + LUA + '<b>LUNÁRIA</b></' + (op.site ? 'a' : 'div') + '><span class="lc-onde">Criar ficha</span><button type="button" class="lc-ajuda" data-a="termo" data-v="" aria-label="O que significam as palavras">?</button><div class="lc-herois"></div></div><div class="lc-passos" role="navigation" aria-label="Passos"></div><div class="lc-faixa"></div><p class="lc-diz" role="status" hidden></p><div class="lc-corpo"><section class="lc-passo" tabindex="-1"></section><div class="lc-resumo" role="complementary" aria-label="Resumo do herói"></div></div><div class="lc-pe"></div><dialog class="lc-termo"><div></div></dialog><input class="lc-arq" type="file" accept=".json,application/json" hidden><input class="lc-img" type="file" accept="image/*" hidden>';
   const $ = s => alvo.querySelector(s);
   const caixa = $('.lc-passo');
   let tDiz; const diz = t => { const d = $('.lc-diz'); d.textContent = t; d.hidden = !t; clearTimeout(tDiz); if (t) tDiz = setTimeout(() => { d.hidden = true; }, 6000); };
+  const mesas = guardarMesas(() => raiz.localStorage,
+    () => diz('O navegador não guardou a Mesa. Nesta sessão você ainda pode jogar.'));
+  const dialogoMesa = document.createElement('dialog');
+  dialogoMesa.className = 'lc-mesa-dialogo';
+  dialogoMesa.setAttribute('aria-labelledby', 'lc-mesa-descanso');
+  alvo.append(dialogoMesa);
+  const avisoMesa = document.createElement('span');
+  avisoMesa.className = 'lc-mesa-leitor';
+  avisoMesa.setAttribute('role', 'status');
+  alvo.append(avisoMesa);
 
   /* ---------- pedaços de tela ---------- */
   const sel = (k, v, ops, vazio) => '<select data-k="' + k + '">' + (vazio != null ? '<option value="">' + vazio + '</option>' : '') + ops.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return '<option value="' + esc(a) + '"' + (String(a) === String(v ?? '') ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>';
@@ -2186,6 +2438,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
       const faltas = pendencias();
       return '<h2>' + esc(h.nome.trim() || 'Sua ficha') + '</h2><p class="lc-dica">' + (op.levar ? 'Leve para a mesa da oficina ou monte aqui do seu jeito.' : 'Baixe agora ou monte do seu jeito. No PDF dá para escrever e marcar.') + '</p>' + (op.levar ? '<div class="lc-linha"><button type="button" class="lc-bt forte" data-a="levar">Levar para a oficina</button></div>' : '<div class="lc-linha"><button type="button" class="lc-bt forte" data-a="pdf">Baixar o PDF</button><button type="button" class="lc-bt" data-a="imprimir">Imprimir</button></div>') +
         '<div class="lc-subir lc-linha">' + (h.nivel >= 25 ? '<p>O nível 25 é o topo.</p>' : h.classe ? '<button type="button" class="lc-bt forte" data-a="subirNivel">Subir de nível</button>' : '') +
+        (h.classe ? '<button type="button" class="lc-bt forte" data-a="jogar">Jogar</button>' : '') +
         (ultimoNivel ? '<button type="button" class="lc-link" data-a="desfazerNivel">Desfazer o último nível</button>' : '') + '</div>' +
         (faltas.length ? '<section class="lc-faltam" aria-labelledby="lc-pendencias"><h3 id="lc-pendencias">Antes de jogar</h3><ul>' +
           faltas.map(({ texto }, i) => '<li><button type="button" class="lc-link" data-a="pendencia" data-v="' + i + '">' + esc(texto) + '</button></li>').join('') + '</ul></section>' : '') +
@@ -2378,8 +2631,234 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     if (foco) [...caixa.querySelectorAll('select')].find(e => e.dataset.k === foco[0])?.focus({ preventScroll: true });
   }
 
+  /* ---------- a ficha em jogo ---------- */
+  const bm = (acao, rotulo, v = '', op = {}) => '<button type="button" class="lc-mesa-bt' +
+    (op.classe ? ' ' + op.classe : '') + '" data-m="' + acao + '" data-v="' + esc(v) + '"' +
+    (op.nome ? ' aria-label="' + esc(op.nome) + '"' : '') +
+    (op.marca != null ? ' aria-pressed="' + op.marca + '"' : '') +
+    (op.bloq ? ' aria-disabled="true"' : '') + '>' + rotulo + '</button>';
+  const numeroMesa = (nome, rotulo, valor, max) => '<input type="number" inputmode="numeric" min="0" step="1"' +
+    (max != null ? ' max="' + max + '"' : '') + ' name="' + esc(nome) + '" aria-label="' +
+    esc(rotulo) + '" value="' + esc(valor ?? '') + '">';
+
+  function contadorMesa(o, s) {
+    const { chave, q, nome } = o, resto = restoMesa(o, s);
+    const peca = o.tipo === 'copo' ? 's/copo' : 'r/' + (o.d || 'dado');
+    const titulo = (o.d ? icone(peca) : '') + '<span><b>' + esc(nome) + '</b>' +
+      (o.de ? ' <small>· ' + esc(o.de) + '</small>' : '') +
+      (o.extra ? ' <small>· ' + esc(o.extra.join(' ')) + '</small>' : '') +
+      (o.emUso ? ' <small>· ' + esc(o.emUso) + '</small>' : '') + '</span>';
+    const efeito = [o.como, o.t, o.tipo === 'copo' && 'Seguro até ' + o.seguro,
+      o.cd && 'CD ' + o.cd].filter(Boolean).map(t => '<p>' + esc(t) + '</p>').join('') +
+      (o.gasta || []).map(g => '<p><b>' + esc(g.sub || [g.custo, g.nome].filter(Boolean).join(' · ')) +
+        '</b> ' + esc(g.t || '') + '</p>').join('') +
+      (o.opcoes || []).map(([n, t]) => '<p>' + bm('marcacao', esc(n), JSON.stringify([chave, n]), {
+        marca: s.marcacoes[chave] === n
+      }) + ' ' + esc(t) + '</p>').join('');
+    const botoes = q ? '<div class="lc-mesa-marcas" role="group" aria-label="' + esc(nome) + '">' +
+      (q <= 5 && o.tipo !== 'numero' && !o.num ? Array.from({ length: q }, (_, i) => {
+        const marcado = i < (o.ganha ? resto : q - resto), devolve = o.ganha ? !marcado : marcado;
+        return bm('usoMarca', icone(peca) + '<span aria-hidden="true">' + (marcado ? '✓' : '·') + '</span>',
+          JSON.stringify([chave, i]), { marca: marcado, nome: nome + ', marca ' + (i + 1) + ', ' + (devolve ? o.ganha ? 'ganhar' : 'devolver' : 'gastar') + ' 1' });
+      }).join('') : (q > 12 ? numeroMesa('uso:' + chave, 'Quantidade de ' + nome, 1, q) : '') +
+        bm('usar', o.ganha && o.tipo === 'copo' ? 'Tirar' : 'Gastar', chave, { nome: 'Diminuir ' + nome, bloq: !resto }) +
+        bm('devolver', o.ganha ? o.tipo === 'copo' ? 'Encher' : 'Ganhar' : 'Devolver', chave,
+          { nome: 'Aumentar ' + nome, bloq: resto === q })) +
+      (o.retorno.manual ? bm('voltou', 'Voltou', chave, { nome: nome + ' voltou', bloq: resto === (o.ganha ? 0 : q) }) : '') +
+      (o.retorno.depoisDaLuta ? bm('depoisDaLuta', 'Passaram 10 min', chave, { bloq: !resto }) : '') + '</div>' : '';
+    return '<div class="lc-mesa-recurso"><div class="lc-mesa-rotulo">' + titulo +
+      (q ? '<strong>' + resto + ' <small>/ ' + q + '</small></strong>' : '<strong>' + esc(o.valor || '') + '</strong>') +
+      '</div>' + (o.volta || (q && o.retorno.manual) ? '<small class="lc-mesa-nota">' + esc(o.volta || 'Volta à mão') + '</small>' : '') +
+      botoes + (efeito ? gaveta('mesa-recurso:' + chave, 'Ler ' + esc(nome), efeito) : '') + '</div>';
+  }
+
+  function telaMesa(foco) {
+    const l = limitesAtuais, s = mesaAtiva.estado, pv = pvMesa(l, s), pm = pmMesa(l, s);
+    const m = r.magia, magias = m?.varias || (m ? [m] : []);
+    const lista = [...l.recursos.values()], condicoes = C.condicoes.lista;
+    const ativas = condicoes.filter(c => s.condicoes.includes(c.nome));
+    const morte = morteMesa(l, s), curto = bm('curto', 'Descanso curto'), longo = bm('longo', 'Descanso longo');
+    const vida = (tipo, nome, peca) => '<div class="lc-mesa-linha"><b>' + nome + '</b><div class="lc-mesa-marcas">' +
+      [1, 2, 3].map(i => bm(tipo, icone('s/' + peca) + '<span aria-hidden="true">' + (i <= s[tipo] ? '✓' : '·') + '</span>', i,
+        { marca: i <= s[tipo], nome: nome + ' · ' + i, bloq: s.sonoPilha })).join('') + '</div></div>';
+    const stat = (rotulo, v) => '<div><dt>' + esc(rotulo) + '</dt><dd>' + esc(v) + '</dd></div>';
+    const feitiços = [...new Set(magias.flatMap(x => [...x.h.truques, ...x.sempre, ...x.h.magias, ...x.h.grimorio]))]
+      .map(x => [x, R.magias[x]]).filter(([, x]) => x)
+      .sort((a, b) => a[1].c - b[1].c || a[0].localeCompare(b[0], 'pt'));
+    const recursos = grupo => lista.filter(o => (o.grupo === 'principal') === grupo).map(o => contadorMesa(o, s)).join('');
+    const principal = recursos(true), outros = recursos(false);
+    const detalhesAbertos = new Set([...caixa.querySelectorAll('details[open]')].map(e => e.dataset.d));
+    const entradas = foco ? new Map([...caixa.querySelectorAll('input')].map(e => [e.name, e.value])) : null;
+    const anterior = foco?.getBoundingClientRect().top;
+    caixa.innerHTML = '<header class="lc-mesa-cab">' + bm('sair', '‹ Ficha', '', { nome: 'Voltar para a ficha' }) +
+      '<h2 tabindex="-1">Mesa <small>' + esc(h.nome.trim() || r.titulo) + '</small></h2></header>' +
+      '<div class="lc-mesa-vitais"><div>' + icone('s/coracao') + '<span>PV <strong>' + pv +
+      '</strong> / ' + maxPVMesa(l, s) + '</span></div>' +
+      (l.pm ? '<div><span>PM <strong>' + pm + '</strong> / ' + l.pm + '</span></div>' : '') +
+      bm('desfazer', 'Desfazer', '', { bloq: !mesaAtiva.podeDesfazer }) + '</div>' +
+      (ativas.length || s.exaustao ? '<aside class="lc-mesa-ativas" aria-label="Condições ativas">' +
+        ativas.map(c => '<p><b>' + esc(c.nome) + '</b> · ' + esc(c.t) + '</p>').join('') +
+        (s.exaustao ? '<p><b>Exaustão ' + s.exaustao + '</b></p><ul>' +
+          C.condicoes.exaustao.slice(0, s.exaustao).map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') + '</aside>' : '') +
+      '<div class="lc-mesa-pv"><div class="lc-mesa-linha">' + numeroMesa('pv', 'Quantidade de PV para dano, cura ou temporários', 1) +
+      bm('dano', 'Dano') + bm('cura', 'Cura') + bm('temporarios', 'Temporários') + '</div>' +
+      '<div class="lc-mesa-linha lc-mesa-rapidos" role="group" aria-label="Escolher quantidade de PV">' +
+      [1, 5, 10, 20].map(q => bm('valor', q, q)).join('') +
+      '<span><b>' + s.temporarios + '</b> PV temporários</span></div></div>' +
+      (pv === 0 ? '<section class="lc-mesa-zero"><h3>A 0 PV</h3>' +
+        vida('sucessos', 'Sucessos', 'coracao') + vida('falhas', 'Falhas', 'caveira') +
+        (morte ? '<p><b>' + morte + '</b></p>' : '') +
+        (s.sonoPilha ? bm('acordar', 'Acordar após 1 hora') : '') + '</section>' :
+        s.falhas ? '<p class="lc-mesa-nota">Falhas de Morte: ' + s.falhas + ' / 3</p>' : '') +
+      (principal ? '<section><h3>Recursos principais</h3>' + principal + '</section>' : '') +
+      (l.pm ? '<section><h3>Gastar PM por círculo</h3><div class="lc-mesa-marcas">' + l.custos.map((c, i) =>
+        bm('pm', (i + 1) + 'º · ' + c + ' PM', c, { nome: (i + 1) + 'º círculo, ' + c + ' PM', bloq: c > pm })).join('') + '</div>' +
+        gaveta('mesa-pm', 'Devolver PM', '<div class="lc-mesa-linha">' + numeroMesa('pm', 'PM recuperados', 1, l.pm) +
+          bm('pmVolta', 'Recuperar PM', '', { bloq: pm === l.pm }) + '</div>') + '</section>' : '') +
+      (outros ? '<section><h3>Outros usos</h3>' + outros + '</section>' : '') +
+      '<section><h3>Dados de Vida</h3>' + Object.entries(l.dados).map(([d, q]) =>
+        '<div class="lc-mesa-linha"><b>d' + d + ' · ' + (q - s.dadosGastos[d]) + ' / ' + q + '</b>' +
+        bm('dado', 'Gastar', d, { nome: 'Gastar um d' + d, bloq: s.dadosGastos[d] === q }) +
+        bm('dadoVolta', 'Devolver', d, { nome: 'Devolver um d' + d, bloq: !s.dadosGastos[d] }) + '</div>').join('') + '</section>' +
+      '<section><h3>Condições</h3><div class="lc-mesa-marcas">' + condicoes.map(c =>
+        bm('condicao', (s.condicoes.includes(c.nome) ? '✓ ' : '') + esc(c.nome), c.nome, { marca: s.condicoes.includes(c.nome) })).join('') +
+      '</div><h4>Exaustão</h4><div class="lc-mesa-marcas">' + Array.from({ length: C.condicoes.exaustao.length + 1 }, (_, n) =>
+        bm('exaustao', (s.exaustao === n ? '✓ ' : '') + n, n, { marca: s.exaustao === n, nome: 'Exaustão ' + n })).join('') + '</div></section>' +
+      '<section><h3>Números de olhar</h3><dl class="lc-mesa-numeros">' +
+      stat('CA', r.ca) + stat('Iniciativa', sinal(r.ini)) + stat('Deslocamento', r.desl) + stat('Percepção passiva', r.passiva) +
+      magias.map(x => stat('CD de magia · ' + x.nome, x.cd) + stat('Ataque mágico · ' + x.nome, sinal(x.ataque))).join('') + '</dl>' +
+      '<h3>Ataques</h3><ul class="lc-mesa-ataques">' + r.ataques.map(a => '<li>' + icone(F.armaDe(a.nome)) + '<span><b>' +
+        esc(a.nome) + '</b> · ' + sinal(a.ataque) + ' no ataque · ' + esc(a.dano) + ' ' + esc(a.tipo) +
+        (a.emUso || a.prop ? '<br><small>' + esc([a.emUso, a.prop].filter(Boolean).join(' · ')) + '</small>' : '') + '</span></li>').join('') + '</ul></section>' +
+      '<section><h3>Poderes</h3>' + poderes('mesa-poder-', r.poderes) + '</section>' +
+      (feitiços.length ? '<section><h3>Magias</h3>' + feitiços.map(([n, x]) =>
+        gaveta('mesa-magia-' + n, esc(n) + ' <small>· ' + (x.c ? x.c + 'º círculo' : 'Truque') + '</small>',
+          '<p>' + esc(x.cab) + '</p>' + x.h)).join('') + '</section>' : '');
+    $('.lc-pe').innerHTML = curto + longo + bm('luta', 'Fim da luta');
+    for (const d of caixa.querySelectorAll('details')) if (detalhesAbertos.has(d.dataset.d)) d.open = true;
+    if (entradas) for (const e of caixa.querySelectorAll('input')) if (entradas.has(e.name)) e.value = entradas.get(e.name);
+    if (foco) {
+      const alvoFoco = [...alvo.querySelectorAll('[data-m]')].find(e => e.dataset.m === foco.dataset.m && e.dataset.v === foco.dataset.v);
+      if (alvoFoco) {
+        alvoFoco.focus({ preventScroll: true });
+        const delta = alvoFoco.getBoundingClientRect().top - anterior;
+        if (op.rola) op.rola.scrollTop += delta;
+        else if (Math.abs(delta) > 1) raiz.scrollBy(0, delta);
+      } else $('.lc-mesa-vitais button').focus({ preventScroll: true });
+    }
+  }
+
+  function iniciarMesa() {
+    r = R.calc(h);
+    limitesAtuais = limitesMesa(r);
+    mesaAtiva = mesaDe(limitesAtuais, mesas.ler(h.id));
+    tela();
+    alvo.scrollIntoView({ block: 'start' });
+    if (op.rola) op.rola.scrollTop = 0; else raiz.scrollTo(0, 0);
+    caixa.querySelector('h2').focus({ preventScroll: true });
+  }
+
+  function sairMesa() {
+    if (dialogoMesa.open) dialogoMesa.close();
+    mesaAtiva = limitesAtuais = null;
+    avisoMesa.textContent = '';
+    tela(['jogar', '']);
+    $('[data-a="jogar"]')?.scrollIntoView({ block: 'center' });
+  }
+
+  function abrirDescanso(longo) {
+    const s = mesaAtiva.estado;
+    dialogoMesa.innerHTML = '<form><h2 id="lc-mesa-descanso">' + (longo ? 'Descanso longo' : 'Descanso curto') + '</h2>' +
+      (longo ? '<fieldset><legend>Teve comida, água e lugar para deitar?</legend>' +
+        ['Comida', 'Água', 'Lugar para deitar'].map(n => '<label><input type="checkbox" name="abrigo"> ' + n + '</label>').join('') +
+        '</fieldset><p class="lc-mesa-previsao" role="status"></p>' : '') +
+      '<fieldset class="lc-mesa-repouso"><legend>O que você recuperou?</legend>' +
+      '<p>Cada Dado de Vida cura o dado mais Constituição (' + sinal(r.M.con) + '). Você rola os dados.</p>' +
+      Object.entries(limitesAtuais.dados).map(([d, q]) => '<label>' + numeroMesa('dv:' + d, 'Dados d' + d + ' gastos', 0, q - s.dadosGastos[d]) +
+        ' d' + d + ' gastos · ' + (q - s.dadosGastos[d]) + ' disponíveis</label>').join('') +
+      '<label>' + numeroMesa('cura', 'PV recuperados', 0) + ' PV recuperados</label></fieldset>' +
+      '<div class="lc-mesa-linha">' + bm('cancelarDescanso', 'Cancelar') +
+      '<button class="lc-mesa-bt lc-mesa-ensino" type="submit">Descansar</button></div></form>';
+    const atualizar = () => {
+      const q = dialogoMesa.querySelectorAll('[name="abrigo"]:checked').length;
+      const repouso = dialogoMesa.querySelector('.lc-mesa-repouso');
+      repouso.hidden = repouso.disabled = q >= 2;
+      dialogoMesa.querySelector('.lc-mesa-previsao').textContent =
+        q === 3 ? 'Descanso completo.' : q === 2 ? 'Noite Ruim.' : 'Vale como descanso curto.';
+    };
+    if (longo) {
+      atualizar();
+      dialogoMesa.querySelector('form').addEventListener('change', atualizar);
+    }
+    dialogoMesa.querySelector('form').addEventListener('submit', e => {
+      e.preventDefault();
+      const dados = new FormData(e.currentTarget), abrigo = dados.getAll('abrigo').length;
+      dialogoMesa.close();
+      registraMesa({ tipo: longo ? 'longo' : 'curto', abrigo,
+        dados: Object.fromEntries(Object.keys(limitesAtuais.dados).map(d => [d, dados.get('dv:' + d)])), cura: dados.get('cura') },
+      $('[data-m="' + (longo ? 'longo' : 'curto') + '"]'));
+    });
+    dialogoMesa.showModal();
+  }
+
+  function registraMesa(a, foco) {
+    const mudou = a.tipo === 'desfazer' ? mesaAtiva.desfazer() : mesaAtiva.agir(a);
+    if (!mudou) {
+      avisoMesa.textContent = 'Os valores ficaram iguais.';
+      return;
+    }
+    mesas.gravar(h.id, mesaAtiva.registro());
+    telaMesa(foco);
+    const s = mesaAtiva.estado, l = limitesAtuais, o = l.recursos.get(a.chave);
+    avisoMesa.textContent = [a.tipo === 'desfazer' && 'Última ação desfeita.',
+      pvMesa(l, s) + ' de ' + maxPVMesa(l, s) + ' PV. ' + s.temporarios + ' PV temporários.',
+      l.pm && pmMesa(l, s) + ' de ' + l.pm + ' PM.', morteMesa(l, s),
+      o?.q && o.nome + ': ' + restoMesa(o, s) + ' de ' + o.q + '.',
+      a.tipo === 'dado' && (l.dados[a.chave] - s.dadosGastos[a.chave]) + ' dados d' + a.chave + ' disponíveis.'
+    ].filter(Boolean).join(' ');
+  }
+
+  function tocarMesa(b) {
+    const a = b.dataset.m, v = b.dataset.v;
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    const valor = k => [...caixa.querySelectorAll('input')].find(e => e.name === k)?.value;
+    if (a === 'sair') {
+      if (history.state?.lcMesa === h.id) history.back();
+      else sairMesa();
+      return;
+    }
+    if (a === 'curto' || a === 'longo') { abrirDescanso(a === 'longo'); return; }
+    if (a === 'cancelarDescanso') { dialogoMesa.close(); return; }
+    if (a === 'valor') {
+      const campo = caixa.querySelector('[name="pv"]');
+      campo.value = v;
+      avisoMesa.textContent = v + ' PV selecionados.';
+      return;
+    }
+    let acao = { tipo: a, chave: v, nome: v, q: v };
+    if (['cura', 'dano', 'temporarios'].includes(a)) acao.q = valor('pv');
+    if (a === 'pmVolta') acao = { tipo: 'pm', q: valor('pm'), devolve: true };
+    if (a === 'usar' || a === 'devolver') acao = { tipo: 'uso', chave: v, q: valor('uso:' + v) ?? 1, devolve: a === 'devolver' };
+    if (a === 'usoMarca') {
+      const [chave] = JSON.parse(v);
+      const marcado = b.getAttribute('aria-pressed') === 'true';
+      acao = { tipo: 'uso', chave, q: 1, devolve: limitesAtuais.recursos.get(chave).ganha ? !marcado : marcado };
+    }
+    if (a === 'marcacao') {
+      const [chave, nome] = JSON.parse(v);
+      acao = { tipo: a, chave, nome };
+    }
+    if (a === 'dado' || a === 'dadoVolta') acao = { tipo: 'dado', chave: v, q: 1, devolve: a === 'dadoVolta' };
+    registraMesa(acao, b);
+  }
+
   /* ---------- redesenho ---------- */
   function tela(foco) {
+    alvo.classList.toggle('lc-mesa', !!mesaAtiva);
+    if (mesaAtiva) {
+      telaMesa();
+      return;
+    }
     if (!nivelando) confereDesfazer();
     const lista = loja.lista.filter(x => x.id !== h?.id);
     $('.lc-herois').innerHTML = (h && !nivelando ? '<button type="button" class="lc-bt" data-a="lista">Meus heróis</button><button type="button" class="lc-bt" data-a="salvar">Salvar<span>&nbsp;arquivo</span></button>' : '') + (op.fechar ? '<button type="button" class="lc-bt" data-a="fechar">Voltar à oficina</button>' : '') + (op.site && !h ? '<a class="lc-bt" href="' + op.site + '">Ler o livro</a>' : '');
@@ -2465,6 +2944,14 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   }
   raiz.addEventListener('popstate', e => {
     let q = e.state;
+    if (mesaAtiva) {
+      sairMesa();
+      return;
+    }
+    if (q?.lcMesa) {
+      if (h?.id === q.lcMesa && passo === 'ficha') iniciarMesa();
+      return;
+    }
     if (!op.site && !nivelando && q?.lc !== 'nivel') return;
     const desistiu = nivelando && q?.lc !== 'nivel';
     if (desistiu) {
@@ -2688,7 +3175,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     novo: () => { abrir({ auto: TUDO() }, 'jeito'); return 'nada'; }, sorte: () => { sortear(); return 'nada'; }, nara: () => { abrir(copia(NARA), 'ficha'); return 'nada'; },
     abrir: v => { const x = loja.lista.find(x => x.id === v); abrir(x, x.passoSalvo || (x.povo && x.ante && x.nome ? 'ficha' : x.povo ? 'passado' : x.classe ? 'povo' : 'jeito')); return 'nada'; },
     copiar: v => { const x = copia(loja.lista.find(y => y.id === v)); x.id = id(); x.nome = (x.nome || 'Sem nome') + ' (cópia)'; loja.lista.unshift(x); localStorage.setItem(CHAVE, JSON.stringify(loja)); },
-    apagar: v => { if (apagar === v) { loja.lista = loja.lista.filter(x => x.id !== v); apagar = false; localStorage.setItem(CHAVE, JSON.stringify(loja)); } else apagar = v; },
+    apagar: v => { if (apagar === v) { loja.lista = loja.lista.filter(x => x.id !== v); apagar = false; localStorage.setItem(CHAVE, JSON.stringify(loja)); mesas.gravar(v, null); } else apagar = v; },
     abrirArq: () => { $('.lc-arq').click(); return 'nada'; },
     salvar: () => { baixa(new Blob([JSON.stringify({ lunaria: 'ficha', ...h }, null, 1)], { type: 'application/json' }), arquivo() + '.lunaria.json'); return 'nada'; },
     pdf: () => { fazPdf(); return 'nada'; }, imprimir: () => { imprime(); return 'nada'; },
@@ -2719,8 +3206,18 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     (acao && caixa.querySelector('[data-a="' + acao + '"]') || $('.lc-tit h2'))?.focus({ preventScroll: true });
   }
   alvo.addEventListener('click', e => {
+    if (mesaAtiva) {
+      const b = e.target.closest('[data-m]');
+      if (b && alvo.contains(b)) tocarMesa(b);
+      return;
+    }
     const b = e.target.closest('[data-a]'); if (!b || !alvo.contains(b) || b.disabled) return;
     const a = b.dataset.a, v = b.dataset.v ?? ''; if (a !== 'apagar') apagar = false;
+    if (a === 'jogar' && passo === 'ficha' && h.classe) {
+      try { history.pushState({ ...history.state, lcMesa: h.id }, ''); } catch {}
+      iniciarMesa();
+      return;
+    }
     if (a === 'subirNivel' && passo === 'ficha' && h.classe && h.nivel < 25) {
       gravarAgora();
       const pedidos = Object.create(null);
@@ -2781,6 +3278,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     else if (f) caixa.querySelector('.placa[aria-pressed=true]')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
   alvo.addEventListener('change', e => {
+    if (mesaAtiva) return;
     const t = e.target, nivelAntes = h?.nivel;
     if (nivelando) {
       if (t.dataset.k === 'nivel-classe') {
@@ -2793,7 +3291,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
       tela([t.dataset.k, '']);
       return;
     }
-    if (t.matches('.lc-arq')) { const a = t.files[0]; t.value = ''; if (a) a.text().then(x => { if (nivelando) return; const o = JSON.parse(x); if (o.lunaria !== 'ficha') throw 0; delete o.id; abrir(o, 'ficha'); }).catch(() => diz('Esse arquivo não é de uma ficha de Lunária.')); return; }
+    if (t.matches('.lc-arq')) { const a = t.files[0]; t.value = ''; if (a) a.text().then(x => { if (nivelando || mesaAtiva) return; const o = JSON.parse(x); if (o.lunaria !== 'ficha') throw 0; delete o.id; abrir(o, 'ficha'); }).catch(() => diz('Esse arquivo não é de uma ficha de Lunária.')); return; }
     if (t.matches('.lc-img')) { const a = t.files[0]; t.value = ''; if (a) entra(a); return; }
     if (t.dataset.pg) { const k = t.dataset.pg; h.pag[k] = { junto: true, fora: false }[t.value] ?? (k === 'notas' ? +t.value : t.value); gravar(); tela(); return; }
     if (t.dataset.im) { gravar(); desenhar(); return; }
@@ -2817,6 +3315,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     completar(); gravar(); tela([t.dataset.k, '']);
   });
   alvo.addEventListener('input', e => {
+    if (mesaAtiva) return;
     const t = e.target;
     if (nivelando) {
       if (t.dataset.nivelTexto) {
@@ -2839,7 +3338,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     const ficha = h;
     try {
       const c = await reduz(f), k = 'f' + id();
-      if (nivelando || h !== ficha) return;
+      if (nivelando || mesaAtiva || h !== ficha) return;
       h.fotos[k] = c; usa(lugar, 'minha:' + k); gravar(); tela();
     } catch { diz('Não consegui abrir essa imagem.'); }
   }
@@ -2852,7 +3351,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   async function semFundo(k) {
     const ficha = h;
     const c = await tinta(h.fotos[k], 900), g = c.getContext('2d'), W = c.width, H = c.height, im = g.getImageData(0, 0, W, H), d = im.data, visto = new Uint8Array(W * H), fila = [];
-    if (nivelando || h !== ficha) return;
+    if (nivelando || mesaAtiva || h !== ficha) return;
     const cantos = [0, W - 1, W * (H - 1), W * H - 1, W >> 1], perto = (p, q) => Math.abs(d[p * 4] - d[q * 4]) + Math.abs(d[p * 4 + 1] - d[q * 4 + 1]) + Math.abs(d[p * 4 + 2] - d[q * 4 + 2]);
     const cor = cantos.map(q => [d[q * 4], d[q * 4 + 1], d[q * 4 + 2]]), fundo = p => d[p * 4 + 3] < 20 || cor.some(q => Math.abs(d[p * 4] - q[0]) + Math.abs(d[p * 4 + 1] - q[1]) + Math.abs(d[p * 4 + 2] - q[2]) < 54);
     if (Math.max(...cantos.slice(1, 4).map(q => perto(0, q))) > 120) { diz('O fundo desta imagem não é liso. Use uma com fundo de uma cor só, ou já recortada.'); return; }
@@ -2862,7 +3361,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     for (let p = 0; p < W * H; p++) if (visto[p]) d[p * 4 + 3] = 0; else { const v = visto[p - 1] + visto[p + 1] + (visto[p - W] || 0) + (visto[p + W] || 0); if (v) d[p * 4 + 3] = 255 - v * 50; }
     g.putImageData(im, 0, 0); const n = 'f' + id(); h.fotos[n] = guarda(c); h.im[lugar].u = 'minha:' + n; gravar(); tela(); diz('Fundo apagado. A imagem original continua na lista.');
   }
-  const aceita = () => h && (passo === 'nome' || passo === 'ficha' && aba === 'imagens'), daqui = l => [...l || []].find(f => f.type.startsWith('image/'));
+  const aceita = () => h && !mesaAtiva && (passo === 'nome' || passo === 'ficha' && aba === 'imagens'), daqui = l => [...l || []].find(f => f.type.startsWith('image/'));
   const recebe = f => { if (passo === 'nome') lugar = 'faixa'; entra(f); };
   document.addEventListener('paste', e => { const f = aceita() && alvo.getClientRects().length && daqui(e.clipboardData?.files); if (f) { e.preventDefault(); recebe(f); } });
   alvo.addEventListener('dragover', e => { if (aceita() && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
@@ -2879,5 +3378,6 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   tela();
   return { R, abrir, atual: () => h };
 }
-raiz.LunCriador = { montar, distribuir, divisoes, subirNivel, ganhosNivel };
+raiz.LunCriador = { montar, distribuir, divisoes, subirNivel, ganhosNivel,
+  mesa: { limites: limitesMesa, criar: mesaDe, guardar: guardarMesas, maxPV: maxPVMesa, pv: pvMesa, pm: pmMesa, morte: morteMesa, volta: voltaMesa } };
 })(typeof window === 'undefined' ? globalThis : window);
