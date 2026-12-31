@@ -153,7 +153,12 @@ function criar(C) {
     const out = [], vs = vistas(h);
     for (const [cs, ks] of [[['guerreiro', 'paladino'], [6, 14]], [['ladino', 'patrulheiro'], [10]]]) {
       const v = vs.filter(v => cs.includes(v.classe)).sort((a, b) => b.nivel - a.nivel)[0];
-      if (v) for (const k of ks) if (v.nivel >= k) { const x = chegada(h, v.classe, k); while (out.some(o => o.n === x.n) && x.n < x.max) x.n++; out.push(x); }
+      if (v) for (const k of ks) if (v.nivel >= k) {
+        const fixo = vs.find(o => cs.includes(o.classe) && o.nivel >= k && h.quando?.['dupla-' + cs[0] + k] === o.classe);
+        const x = chegada(h, (fixo || v).classe, k);
+        while (out.some(o => o.n === x.n) && x.n < x.max) x.n++;
+        out.push(x);
+      }
     }
     return out;
   }
@@ -256,16 +261,16 @@ function criar(C) {
       if (m) { SOBE[nome] = /usa para conjurar/.test(f) ? 'magia' : ATR.filter(a => m[1].includes(NOME[a])); break; }
     }
   }
-  function sobe(h, nome) {
+  function sobe(h, nome, n = h.nivel) {
     const q = SOBE[nome]; if (!q) return [];
     if (q === 'magia') { const V9 = Object.fromEntries(ATR.map(a => [a, 9])), l = [...new Set(vistas(h).map(v => magiaDe(v, V9, 1)?.atr).filter(Boolean))]; return l.length ? l : ['int', 'sab', 'car']; }
-    if (q === 'livre') return /^(Perito|Prodígio|Mais Uma Tentativa)$/.test(nome) ? ATR.filter(a => a !== h.pred && !(h.nivel >= 10 && a === h.pred2)) : ATR;
+    if (q === 'livre') return /^(Perito|Prodígio|Mais Uma Tentativa)$/.test(nome) ? ATR.filter(a => a !== h.pred && !(n >= 10 && a === h.pred2)) : ATR;
     return q;
   }
   /* Onde entra o +1 de uma escolha de evolução; '' se a pessoa ainda não disse. */
-  function sobeEm(h, x) {
+  function sobeEm(h, x, n) {
     if (x?.t !== 'car') return '';
-    const l = sobe(h, x.v);
+    const l = sobe(h, x.v, n);
     return l.includes(x.a) ? x.a : l.length === 1 ? l[0] : x.v === 'Resiliente' && h.resExtra.length === 1 ? h.resExtra[0] : '';
   }
   /* O +1 vale só na primeira vez que a Característica é pega. */
@@ -273,7 +278,8 @@ function criar(C) {
     const vistas = new Set(), out = [];
     for (const e of evolucoes(h)) {
       const x = h.evol[e.id]; if (x?.t !== 'car' || !SOBE[x.v]) continue;
-      out.push({ id: e.id, nome: x.v, a: sobeEm(h, x), mais: !vistas.has(x.v) }); vistas.add(x.v);
+      /* Uma Característica escolhida antes do segundo Predileto conserva seu atributo. */
+      out.push({ id: e.id, nome: x.v, a: sobeEm(h, x, h.quando?.pred2 === 10 ? e.n : h.nivel), mais: !vistas.has(x.v) }); vistas.add(x.v);
     }
     return out;
   }
@@ -501,7 +507,11 @@ function criar(C) {
     }
     if (S.magia === 'cheio') m = { atr: 'car', lista: ['Andarilho'], pm: PM_CHEIO[n - 1], circ: i(cls.mago.tabela[n - 1].circulo), truques: faixa(n, [[1, 3], [10, 4], [20, 5]]), magias: Math.max(1, mod(V.car) + n), rot: 'conhecidas' };
     if (S.magia === 'meio') { k = h.sub === 'arquiteto' ? 'int' : 'sab'; m = meio(k, 'Andarilho', faixa(n, [[1, 2], [10, 3], [20, 4]]), mod(V[k]) + (n >> 1), 'conhecidas'); }
-    if (S.magia === 'terco' && n >= 3) m = { atr: 'int', lista: ['Mago e Feiticeiro'], pm: PM_TERCO[n - 1], circ: circuloTerco(n), truques: null, magias: null, rot: 'conhecidas' };
+    if (S.magia === 'terco' && n >= 3) {
+      /* Verso na Lâmina e Truque no Bolso: três magias no 3º nível, mais uma a cada três níveis. */
+      m = { atr: 'int', lista: ['Mago e Feiticeiro'], pm: PM_TERCO[n - 1], circ: circuloTerco(n), truques: null, magias: null,
+        aprende: { truques: 2, magias: 2 + Math.floor(n / 3), fixo: h.sub === 'trapaceiro-do-veu' ? 'Mãozinha' : '' }, rot: 'conhecidas' };
+    }
     const ca = caminho(h), mao = ca.desvio && ca.b.id === 'trapaceiro-do-veu' && magias['Mãozinha'];
     if (!m && mao) m = { atr: 'int', lista: [], pm: 0, circ: 0, truques: 0, magias: 0, rot: 'conhecidas' };
     if (!m) return null;
@@ -1667,6 +1677,256 @@ function divisoes(R, h) {
   }
   return lista;
 }
+const BOAS = ['Faísca Teimosa', 'Mãozinha', 'Luz de Casa', 'Ponto de Costura', 'Roupa de Retalho', 'Porta Fechada', 'Purpurina', 'Faro de Magia', 'Graça à Mesa', 'Vai Buscar!', 'Sono Falador', 'Amizade Inventada', 'Cama de Gato', 'Deve Ser o Vento', 'Fogueira do Exílio', 'Pedágio', 'Sem os Pés no Chão', 'Hora Emprestada'];
+const segundos = (R, h) => {
+  const lista = [...new Set(R.vistas(h).flatMap(v => R.predLista(v)))];
+  return lista.length > 1 ? lista : ATR;
+};
+const conjurosDe = r => r.magia?.varias || (r.magia ? [r.magia] : []);
+const casaDeNivel = (h, k) => k == null ? h : h.outras[k];
+const opcaoNivel = (valor, nome = valor, html = '') => ({ valor, nome, html });
+
+/* As escolhas antigas são a base imutável de cada prévia. Só as vagas novas recebem sugestões. */
+function subirNivel(R, original, classe = original.classe, pedidos = {}, antes = R.calc(original)) {
+  const vistas = R.vistas(original), velha = vistas.find(v => v.classe === classe);
+  if (!original.classe || !velha || original.nivel >= 25) return null;
+  const h = copia(original), escolhas = [], atributos = a => opcaoNivel(a, NOME[a]);
+  const avisosAntes = new Set(antes.avisos.map(chaveAviso));
+  const avisoNovo = a => !avisosAntes.has(chaveAviso(a));
+  h.nivel = +h.nivel + 1;
+  const casa = casaDeNivel(h, velha.k), n = +velha.nivel + 1;
+  if (velha.k != null) casa.nivel = n;
+  if (vistas.length > 1) {
+    h.quando ||= {};
+    const guardar = (c, k) => {
+      const id = c + k;
+      h.quando[id] ||= R.chegada(original, c, k).n;
+    };
+    for (const v of vistas) guardar(v.classe, 1);
+    if (vistas.some(v => v.classe === 'mago' && v.nivel >= R.C.dominio.mago)) guardar('mago', R.C.dominio.mago);
+    for (const d of R.duplas(original)) {
+      guardar(d.c, d.k);
+      const grupo = /^(guerreiro|paladino)$/.test(d.c) ? 'guerreiro' : 'ladino';
+      h.quando['dupla-' + grupo + d.k] = d.c;
+    }
+    h.quando[classe + n] ||= h.nivel;
+  }
+
+  let r;
+  const calc = () => r ||= R.calc(h);
+  const escolher = (id, nome, opcoes, aplicar, dica = '') => {
+    if (!opcoes.length) return;
+    const valor = (opcoes.find(o => o.valor === pedidos[id]) || opcoes[0]).valor;
+    escolhas.push({ id, nome, opcoes, valor, dica });
+    aplicar(valor);
+    r = null;
+  };
+  const campoNovo = (id, nome, dica, aplicar, sugestao = '') => {
+    const valor = pedidos[id] ?? sugestao;
+    escolhas.push({ id, nome, valor, dica });
+    aplicar(valor);
+    r = null;
+  };
+  const porEm = (id, nome, lista, q, opcoes, dica) => {
+    for (let i = 0; i < q; i++) {
+      const ops = opcoes();
+      if (!ops.length) break;
+      escolher(id + '-' + i, q > 1 ? nome + ' (' + (i + 1) + ' de ' + q + ')' : nome, ops, v => lista.push(v), dica);
+    }
+  };
+  const vantagem = calc().classes.find(c => c.id === classe), caminhoAntes = R.caminho(velha);
+  if (casa.duasSub?.sub && !casa.duasSub.nivel && !caminhoAntes.niveis.some(k => k <= velha.nivel) && caminhoAntes.niveis.includes(n)) {
+    escolher('desvio', 'Começar a segunda subclasse?', [opcaoNivel('nao', 'Continuar no caminho atual'), opcaoNivel('sim', 'Começar agora')],
+      v => { if (v === 'sim') casa.duasSub.nivel = n; });
+  }
+  const caminho = R.caminho(R.vistas(h).find(v => v.classe === classe));
+  const proximo = caminho.passos.find(p => p.em === n && p.ops.length > 1 && !p.escolha);
+  if (proximo) escolher('subclasse', 'De qual caminho vem o próximo poder?', proximo.ops.map(([v, nome]) => opcaoNivel(v, nome)),
+    v => { (casa.duasSub.escolhas ||= {})[n] = v; });
+  if (!casa.estilo && n === L.ESTILO_NIVEL[classe]) {
+    const usados = vistas.filter(v => v.nivel >= L.ESTILO_NIVEL[v.classe]).map(v => v.estilo);
+    const nome = classe === 'patrulheiro' ? 'Arqueria' : 'Defesa';
+    escolher('estilo', 'Estilo de Luta', [...new Set([nome, ...L.ESTILOS])].filter(e => !usados.includes(e)).map(e => opcaoNivel(e)), v => { casa.estilo = v; });
+  }
+  if (h.nivel === 10 && !h.pred2) escolher('pred2', 'Seu segundo atributo forte', segundos(R, h).filter(a => a !== h.pred).map(atributos), v => {
+    h.pred2 = v;
+    (h.quando ||= {}).pred2 = h.nivel;
+  });
+  if (n === 21 && classe === 'andarilho-do-vazio' && vantagem.sub?.ancora === 'con' && !h.ascensao) {
+    escolher('ascensao', 'Ascensão Épica. +4 em Constituição e em qual outro atributo?', ATR.filter(a => a !== 'con').map(atributos), v => { h.ascensao = v; });
+  }
+  if (calc().avisos.some(a => avisoNovo(a) && a.includes('Treino de Marinheiro'))) {
+    escolher('mar', 'Atributo do Treino de Marinheiro', ['des', 'sab'].map(atributos), v => { h.mar.a = v; });
+  }
+
+  const evolAntes = new Set(R.evolucoes(original).map(e => e.id));
+  for (const e of R.evolucoes(h)) {
+    if (evolAntes.has(e.id) || h.evol[e.id] || !R.evolucoes(h).some(o => o.id === e.id)) continue;
+    const agora = calc(), ord = [...new Set([h.classe === 'avatar' && h.foco, h.pred, h.pred2, 'con', 'des', 'sab', ...ATR].filter(Boolean))];
+    const cabe = a => agora.V[a] < agora.teto[a];
+    const distintos = h.classe === 'avatar' && [3, 4, 7, 8].includes(e.n);
+    const usados = R.evolucoes(h).filter(o => o.n === e.n && h.evol[o.id]?.t === 'atr').map(o => h.evol[o.id].v);
+    const ops = e.tipo === 'car' ? [] : ord.filter(a => cabe(a) && (!distintos || !usados.includes(a))).map(a => opcaoNivel('atr:' + a, '+1 em ' + NOME[a]));
+    if (e.tipo !== 'atr') {
+      const povo = agora.povo ? semAcento(agora.povo.nome.split(' ')[0]).slice(0, 5) : '~';
+      const extras = [...R.C.dosPovos, ...R.C.mutacoes].filter(c => !c.pre || semAcento(c.pre).includes(povo));
+      const usadas = Object.values(h.evol).filter(x => x.t === 'car').map(x => x.v);
+      for (const c of [...R.C.caracteristicas, ...extras, ...R.intersDe(h)]) {
+        const a = R.sobe(h, c.nome);
+        if (a.length && !usadas.includes(c.nome) && !a.some(cabe)) continue;
+        ops.push(opcaoNivel('car:' + c.nome, c.nome, c.h));
+      }
+      const grau = R.grauEm(h, e);
+      if (grau) ops.push(opcaoNivel('grau:1', 'Domínio Pessoal, Grau ' + grau));
+    }
+    escolher(e.id, e.tipo === 'atr' ? 'Onde pôr +1?' : e.tipo === 'car' ? 'Qual Característica você quer?' : 'Quer +1 em um atributo ou uma Característica?', e.tipo === 'car' && ops.length ? [opcaoNivel('depois', 'Escolher depois'), ...ops] : ops,
+      valor => { if (valor === 'depois') return; const i = valor.indexOf(':'); h.evol[e.id] = { t: valor.slice(0, i), v: valor.slice(i + 1) }; });
+    const x = h.evol[e.id];
+    const g = x?.t === 'car' && R.ganhos(h).find(g => g.id === e.id);
+    if (g && (g.mais || g.nome === 'Resiliente')) {
+      const ops = ord.filter(a => R.sobe(h, x.v).includes(a) && (!g.mais || cabe(a))).map(atributos);
+      if (ops.length > 1 || !g.a) escolher(e.id + '-atributo', g.nome === 'Resiliente' ? 'Em qual atributo você resiste melhor?' : 'Em qual atributo entra o +1?', ops, a => { x.a = a; });
+    }
+  }
+
+  if (calc().dominio && !antes.dominio) {
+    if (!h.dominio.ancora) campoNovo('ancora', 'Qual é a âncora do seu Domínio?', 'Pode dar outro nome ao objeto.', v => { h.dominio.ancora = v.trim(); }, 'Meu amuleto');
+    const linhas = R.C.dominio.ancoras.map(a => opcaoNivel(String(a[2]), a[0] + '. ' + a[2] + (a[2] > 1 ? ' poderes' : ' poder')));
+    if (!original.dominio.ancora) escolher('linha', 'O que quebra a âncora?', linhas.sort((a, b) => Number(b.valor === h.dominio.linha) - Number(a.valor === h.dominio.linha)), v => { h.dominio.linha = v; });
+  }
+  const quantidade = (novo, velho, ja) => Math.max(0, (novo || 0) - Math.max(velho || 0, ja));
+  const opcoesAntigas = new Map(antes.opcoes.map(e => [e.k, e.q]));
+  const opcoesDaClasse = k => {
+    const e = calc().opcoes.find(e => e.k === k);
+    if (!e) return;
+    const tem = h.opcoes?.[k] || [];
+    const q = quantidade(e.q, opcoesAntigas.get(k), tem.length);
+    if (!q) return;
+    (h.opcoes ||= {})[k] = tem;
+    porEm(k, e.nome, tem, q, () => {
+      const ops = e.ops.filter(o => !tem.includes(o.nome) &&
+        (k !== 'maos' || (!e.ops.some(p => p.de === o.de && tem.includes(p.nome)) && (o.nome !== 'Nota de Margem' || calc().per.linhas.some(p => p.grau && /^(Arcanismo|História|Investigação|Religião)$/.test(p.nome))))));
+      return [...new Set([...e.boas, ...ops.map(o => o.nome)])].flatMap(nome => {
+        const o = ops.find(o => o.nome === nome);
+        return o ? [opcaoNivel(nome, nome, '<p>' + esc(texto(String(o.t || ''))) + '</p>')] : [];
+      });
+    }, e.dica);
+  };
+  for (const k of ['dadiva', 'maos', 'elemento', 'domEvol']) opcoesDaClasse(k);
+  for (const { k } of calc().opcoes) if (!['dadiva', 'maos', 'elemento', 'domEvol', 'invocacoes'].includes(k)) opcoesDaClasse(k);
+  if (calc().dominio?.duas && !antes.dominio?.duas && !h.dominio.frase2) {
+    campoNovo('frase2', 'A segunda frase do Domínio', '', v => { h.dominio.frase2 = v; });
+  }
+  const P = calc().per;
+  const ordemPer = l => l.slice().sort((a, b) => UTEIS.indexOf(a.nome) - UTEIS.indexOf(b.nome) - 4 * (calc().M[a.atr] - calc().M[b.atr]));
+  for (const [k, novo, velho, nome, vale] of [
+    ['per', P.q, antes.per.q, 'Perícia da classe', p => !p.grau && P.lista.includes(p.nome)],
+    ['perLivres', P.livres, antes.per.livres, 'Perícia livre', p => !p.grau],
+    ['esp', P.esp, antes.per.esp, 'Especialização de perícia', p => p.grau === 1]
+  ]) {
+    porEm(k, nome, h[k], quantidade(novo, velho, h[k].length), () => {
+      const p = calc().per, ops = ordemPer(p.linhas.filter(vale));
+      if (k === 'esp' && !h.esp.some(x => p.margem?.includes(x))) ops.sort((a, b) => Number(!!p.margem?.includes(b.nome)) - Number(!!p.margem?.includes(a.nome)));
+      return ops.map(p => opcaoNivel(p.nome));
+    }, k === 'esp' ? 'Nesta perícia, seu treino conta em dobro.' : '');
+  }
+
+  const pesos = x => BOAS.includes(x) ? BOAS.indexOf(x) : BOAS.length;
+  for (const m of conjurosDe(calc())) {
+    const ant = conjurosDe(antes).find(a => a.k === m.k);
+    const x = casaDeNivel(h, m.k), nome = vistas.length > 1 ? ' de ' + m.nome : '';
+    const fixo = m.aprende?.fixo;
+    const tinha = (k, mot) => mot?.aprende?.[k] ?? mot?.[k];
+    if (fixo && !ant?.aprende?.fixo && !x.truques.includes(fixo)) x.truques.push(fixo);
+    const magia = l => l.map(v => opcaoNivel(v, v, '<p>' + esc(R.magias[v].cab) + '</p>' + R.magias[v].h));
+    const de = k => R.opcoesMagia(m, k).filter(v => !m.sempre.includes(v) && v !== fixo).sort((a, b) => pesos(a) - pesos(b));
+    const lista = Array.from({ length: m.circ }, (_, i) => de(m.circ - i)).flat();
+    const livres = () => lista.filter(v => !x.magias.includes(v) && !x.grimorio.includes(v));
+    porEm('truque' + nome, 'Truque' + nome, x.truques, quantidade(tinha('truques', m), tinha('truques', ant), x.truques.filter(v => v !== fixo && !m.sempre.includes(v)).length),
+      () => magia(de(0).filter(v => !x.truques.includes(v))));
+    const livros = () => new Set([...x.magias, ...x.grimorio]).size;
+    const limiteLivro = livros() + quantidade(m.grim, ant?.grim, livros());
+    const vagas = quantidade(tinha('magias', m), tinha('magias', ant), x.magias.filter(v => !m.sempre.includes(v)).length);
+    const noLivro = () => x.grimorio.filter(v => lista.includes(v) && !x.magias.includes(v));
+    const paraPreparar = () => m.grim && livros() >= limiteLivro ? noLivro() : livres();
+    porEm('magia' + nome, (m.rot === 'preparadas' ? 'Magia para preparar' : 'Magia para aprender') + nome, x.magias, vagas, () => magia(paraPreparar()));
+    porEm('grimorio' + nome, 'Magia para o grimório' + nome, x.grimorio, Math.max(0, limiteLivro - livros()), () => magia(livres()));
+    r = null;
+  }
+  opcoesDaClasse('invocacoes');
+  return { heroi: h, escolhas, antes, depois: calc(), desistir: () => original };
+}
+
+/* Quando um teto afrouxa, o mesmo atributo acima dele continua sendo uma pendência antiga. */
+const chaveAviso = t => t.replace(/ passou do limite de .*/, ' passou do limite');
+
+function ganhosNivel(antes, depois) {
+  const frases = [], vistos = new Set();
+  const dizer = frase => { if (!vistos.has(frase)) { vistos.add(frase); frases.push(frase); } };
+  const mudou = (nome, a, b) => {
+    if (b != null && b !== '' && a !== b) dizer(a == null || a === 0 || a === '' ? nome + ': agora ' + b + '.' : nome + ': de ' + a + ' para ' + b + '.');
+  };
+  mudou('PV', antes.pv, depois.pv);
+  mudou('PM', antes.magia?.pm || 0, depois.magia?.pm || 0);
+  mudou('Bônus de Proficiência', sinal(antes.pb), sinal(depois.pb));
+  for (const a of ATR) mudou(NOME[a], antes.V[a], depois.V[a]);
+  for (const [i, p] of depois.per.linhas.entries()) {
+    const anterior = antes.per.linhas[i]?.grau || 0;
+    if (p.grau > anterior) dizer(p.grau === 2 ? 'Você se especializou em ' + p.nome + '.' : 'Você aprendeu ' + p.nome + '.');
+  }
+  const chaves = new Set(antes.poderes.map(p => JSON.stringify([p.grupo, p.n, p.nome])));
+  const poderes = depois.poderes.filter(p => !chaves.has(JSON.stringify([p.grupo, p.n, p.nome])));
+  for (const e of depois.opcoes) {
+    const velhas = antes.opcoes.find(o => o.k === e.k)?.tem || [];
+    for (const nome of e.tem) {
+      const o = e.ops.find(o => o.nome === nome);
+      if (o?.t && !velhas.includes(nome) && !poderes.some(p => p.nome === nome)) poderes.push({ nome, h: '<p>' + esc(texto(String(o.t))) + '</p>' });
+    }
+  }
+  const nomeDe = o => o.nome.replace(/ \([^)]*\)$/, '');
+  for (const [velhos, novos, chave] of [
+    [antes.recursos.principal, depois.recursos.principal, o => o.id],
+    [antes.recursos.usos, depois.recursos.usos, o => nomeDe(o) + (o.de || '')],
+    [antes.reservas, depois.reservas, o => o.nome],
+    [antes.recursos.aliados, depois.recursos.aliados, o => o.nome]
+  ]) for (const o of novos) {
+    if (o.nome === 'PM' || /^Espaços de Pacto/.test(o.nome)) continue;
+    const a = velhos.find(x => chave(x) === chave(o)), nome = nomeDe(o);
+    if ((o.q || 0) > (a?.q || 0) && !depois.recursos.principal.some(x => novos === depois.reservas && x.nome === o.nome)) {
+      mudou(nome, a?.q || 0, o.q);
+    }
+    if (!a && o.pv != null) dizer('Você ganhou ' + o.nome + '.');
+    if (o.pv > (a?.pv || 0)) mudou('PV de ' + o.nome, a?.pv || 0, o.pv);
+    if (o.ca > (a?.ca || 0)) mudou('CA de ' + o.nome, a?.ca, o.ca);
+    if (o.volta && a?.volta && a.volta !== o.volta) dizer(nome + ' volta no ' + o.volta + '.');
+    if (o.extra?.[1] && a?.extra?.[1] !== o.extra[1]) mudou(nome + ' (' + o.extra[0].toLowerCase() + ')', a?.extra?.[1], o.extra[1]);
+    mudou(nome, a?.valor, o.valor);
+    mudou(nome + ' (limite seguro)', a?.seguro, o.seguro);
+    if (o.dano && a?.dano !== o.dano) mudou(nome + ' (dano)', a?.dano, o.dano);
+    if (o.ataque && a?.ataque !== o.ataque) mudou(nome + ' (ataque)', a?.ataque, o.ataque);
+    if (o.escada?.length && JSON.stringify(a?.escada) !== JSON.stringify(o.escada)) mudou(nome + ' (dados)', a?.escada?.join(', '), o.escada.join(', '));
+    if (a?.como && o.como && a.como !== o.como) {
+      const antigas = a.como.split(/(?<=\.)\s+/);
+      for (const frase of o.como.split(/(?<=\.)\s+/)) if (/\d/.test(frase) && !antigas.includes(frase)) dizer(nome + ' · ' + frase);
+    }
+  }
+  const todas = (m, k) => new Set([...(m?.h[k] || []), ...(k === 'magias' ? m?.sempre || [] : [])]);
+  for (const m of conjurosDe(depois)) {
+    const a = conjurosDe(antes).find(x => x.k === m.k);
+    const nome = depois.misto ? ' de ' + m.nome : '';
+    mudou('Espaços de Pacto' + nome, a?.espacos || 0, m.espacos || 0);
+    if (m.circ > (a?.circ || 0)) dizer('Você pode usar magias' + nome + ' do ' + m.circ + 'º círculo.');
+    for (const [k, rot] of [['truques', 'Truques'], ['magias', 'Magias'], ['grimorio', 'No grimório']]) {
+      const velhas = todas(a, k), novas = [...todas(m, k)].filter(v => !velhas.has(v));
+      if (novas.length) dizer(rot + nome + ' · ' + novas.join(', ') + '.');
+    }
+  }
+  if (depois.magia?.paga > (antes.magia?.paga || 0) && depois.magia.paga > Math.max(0, ...conjurosDe(depois).map(m => m.circ))) {
+    dizer('Você pode gastar PM até o ' + depois.magia.paga + 'º círculo.');
+  }
+  return { frases, poderes };
+}
+
 function montar(alvo, op) {
   const { catalogo: C, artes } = op, R = L.criar(C), { CORES, LUA } = raiz.LunFolha;
   for (const k of ['borda', 'mancha', 'desfaz', 'chao']) alvo.style.setProperty('--m-' + k, 'url(' + artes['_' + k].u + ')');
@@ -1677,7 +1937,7 @@ function montar(alvo, op) {
   const TUDO = () => ({ sub: 1, base: 1, per: 1, kit: 1, ouro: 1, magia: 1, evol: 1, esc: 1, sug: 2 });
   const F = raiz.LunFolha;
   /* ficha guardada abre como foi salva: as sugestões só voltam quando a pessoa muda algo que mexe nelas */
-  let parada = false;
+  let parada = false, nivelando = null, ultimoNivel = null, voltarNivelAoReabrir = false;
   let retorno = '', destino = '';
   let aba = 'paginas', lugar = 'faixa', pagN = 0, vaiPara = ''; const razao = { faixa: 3, outras: 5, espelho: 1.5, inteira: .72, recorte: .75 };
   const passos = () => PASSOS.filter(p => (p[0] !== 'magias' || r?.magia) && (p[0] !== 'escolhas' || (r?.opcoes?.length || R.vistas(h).some(v => v.nivel >= 7 && R.sub(v)))));
@@ -1687,13 +1947,29 @@ function montar(alvo, op) {
     return R.renova(o); };
   h = loja.lista.find(x => x.id === loja.atual); passo = h?.passoSalvo || passo; h = h ? normal(h) : null; parada = !!h?.classe;
   let relogio;
-  const gravar = () => { if (!h) return; clearTimeout(relogio); relogio = setTimeout(() => {
+  const confereDesfazer = () => {
+    if (ultimoNivel && (passo !== 'ficha' || ultimoNivel.salvo !== JSON.stringify(h))) {
+      ultimoNivel = null;
+      $('[data-a="desfazerNivel"]')?.remove();
+    }
+  };
+  const gravarAgora = () => {
+    clearTimeout(relogio);
     if (!h) return;
-    const i = loja.lista.findIndex(x => x.id === h.id); if (i < 0) loja.lista.unshift({ ...copia(h), passoSalvo: passo }); else loja.lista[i] = { ...copia(h), passoSalvo: passo };
+    const salvo = { ...copia(h), passoSalvo: nivelando ? 'ficha' : passo };
+    const i = loja.lista.findIndex(x => x.id === h.id);
+    if (i < 0) loja.lista.unshift(salvo); else loja.lista[i] = salvo;
     loja.atual = h.id;
-    try { localStorage.setItem(CHAVE, JSON.stringify(loja)); } catch { diz('O navegador não guardou a ficha. Salve o arquivo do herói para não perder.'); }
-  }, 150); };
-  const abrir = (x, p = 'classe', nova) => { h = normal(x); parada = !nova && !!h.classe; h.id ||= id(); passo = p; retorno = destino = ''; folhas = null; todos.clear(); abertos.clear(); aviso = ''; completar(); gravar(); tela(); raiz.scrollTo?.(0, 0); };
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify(loja));
+      return true;
+    } catch {
+      diz('O navegador não guardou a ficha. Salve o arquivo do herói para não perder.');
+      return false;
+    }
+  };
+  const gravar = () => { confereDesfazer(); if (!h) return; clearTimeout(relogio); relogio = setTimeout(gravarAgora, 150); };
+  const abrir = (x, p = 'classe', nova) => { nivelando = ultimoNivel = null; h = normal(x); parada = !nova && !!h.classe; h.id ||= id(); passo = p; retorno = destino = ''; folhas = null; todos.clear(); abertos.clear(); aviso = ''; completar(); gravar(); tela(); raiz.scrollTo?.(0, 0); };
 
   alvo.classList.add('lc');
   alvo.innerHTML = '<div class="lc-topo"><' + (op.site ? 'a href="' + op.site + '"' : 'div') + ' class="lc-marca">' + LUA + '<b>LUNÁRIA</b></' + (op.site ? 'a' : 'div') + '><span class="lc-onde">Criar ficha</span><button type="button" class="lc-ajuda" data-a="termo" data-v="" aria-label="O que significam as palavras">?</button><div class="lc-herois"></div></div><div class="lc-passos" role="navigation" aria-label="Passos"></div><div class="lc-faixa"></div><p class="lc-diz" role="status" hidden></p><div class="lc-corpo"><section class="lc-passo" tabindex="-1"></section><div class="lc-resumo" role="complementary" aria-label="Resumo do herói"></div></div><div class="lc-pe"></div><dialog class="lc-termo"><div></div></dialog><input class="lc-arq" type="file" accept=".json,application/json" hidden><input class="lc-img" type="file" accept="image/*" hidden>';
@@ -1847,7 +2123,7 @@ function montar(alvo, op) {
       if (mexer) {
         s += '<p class="lc-saldo' + (r.saldo ? ' falta' : '') + '">' + (r.saldo > 0 ? 'Sobram ' + r.saldo + ' para pôr em outro atributo.' : r.saldo < 0 ? 'Faltam tirar ' + -r.saldo + ' de algum atributo.' : 'As trocas fecham.') + '</p><p class="lc-dica">Todos começam em 9. Para pôr um ponto em um, tire de outro. Cada um vai até ' + lc + ', e o seu forte até ' + lp + '. A cada 2 pontos acima de 10, você soma mais 1 no dado.</p><div class="lc-linha">';
         if (pl.length) s += '<label class="lc-campo curto"><span>Seu forte (Predileto)</span>' + sel('pred', h.pred, pl.map(a => [a, NOME[a]]), 'Escolha') + '</label>';
-        if (h.nivel >= 10) s += '<label class="lc-campo curto"><span>2º Predileto</span>' + sel('pred2', h.pred2, segundos().filter(a => a !== h.pred).map(a => [a, NOME[a]]), 'Escolha') + '</label>';
+        if (h.nivel >= 10) s += '<label class="lc-campo curto"><span>2º Predileto</span>' + sel('pred2', h.pred2, segPred().filter(a => a !== h.pred).map(a => [a, NOME[a]]), 'Escolha') + '</label>';
         if (h.classe === 'avatar') s += '<label class="lc-campo curto"><span>Foco</span>' + sel('foco', h.foco, ['int', 'sab', 'car'].map(a => [a, NOME[a]]), 'Escolha') + '</label>';
         s += '</div>' + bonusPovo(r.povo) + '<div class="lc-linha"><button type="button" class="lc-bt" data-a="sugerir">Arrumar para mim</button><button type="button" class="lc-bt" data-a="zerar">Voltar tudo para 9</button></div>';
       } else s += '<button type="button" class="lc-bt" data-a="todos" data-v="corpo">Quero mexer nos pontos</button>';
@@ -1862,7 +2138,7 @@ function montar(alvo, op) {
           const at = '<optgroup label="Atributo">' + ATR.filter(a => !(h.classe === 'avatar' && /^[3478]$/.test(e.n)) || !ev.some(o => o.n === e.n && o.id !== e.id && h.evol[o.id]?.t === 'atr' && h.evol[o.id].v === a)).map(a => '<option value="atr:' + a + '"' + (x.t === 'atr' && x.v === a ? ' selected' : '') + '>+1 ' + NOME[a] + '</option>').join('') + '</optgroup>';
           const g = (rot, l) => '<optgroup label="' + rot + '">' + l.map(c => '<option value="car:' + esc(c.nome) + '"' + (x.t === 'car' && x.v === c.nome ? ' selected' : '') + '>' + esc(c.nome) + '</option>').join('') + '</optgroup>';
           const sem = r.povo ? semAcento(r.povo.nome.split(' ')[0]).slice(0, 5) : '~', dp = [...C.dosPovos, ...C.mutacoes].filter(c => semAcento(c.pre).includes(sem) || !c.pre);
-          const c = x.t === 'car' && R.carac[x.v], g1 = R.ganhos(h).find(y => y.id === e.id), op1 = g1 && (g1.mais || g1.nome === 'Resiliente') ? R.sobe(h, x.v) : [];
+          const c = x.t === 'car' && R.carac[x.v], g1 = R.ganhos(h).find(y => y.id === e.id), op1 = g1 && (g1.mais || g1.nome === 'Resiliente') ? R.sobe(h, x.v, h.quando?.pred2 === 10 ? e.n : h.nivel) : [];
           const onde = !op1.length ? '' : op1.length === 1 ? '<p class="lc-dica">+1 em ' + NOME[op1[0]] + ', já somado.</p>' : '<label class="lc-campo"><span>' + (x.v === 'Resiliente' ? g1.mais ? '+1 e resistência em' : 'Resistência em' : '+1 em') + '</span>' + sel('evol.' + e.id + '.a', g1.a, op1.map(a => [a, NOME[a]]), 'Escolha') + '</label>', gr = R.grauEm(h, e) || (x.t === 'grau' ? 1 : 0);
           return '<label class="lc-campo"><span>Nível ' + e.n + '</span><select data-ev="' + e.id + '"><option value="">Escolha</option>' + (e.tipo !== 'car' ? at : '') + (e.tipo !== 'atr' ? (inter.length || c?.req ? g('Interclasses', c?.req && !inter.includes(c) ? [c, ...inter] : inter) : '') + g('Características', C.caracteristicas) + (dp.length ? g('Do seu povo', dp) : '') : '') + (gr ? '<optgroup label="Domínio Pessoal"><option value="grau:1"' + (x.t === 'grau' ? ' selected' : '') + '>Domínio Pessoal, Grau ' + gr + '</option></optgroup>' : '') + '</select></label>' + (x.t === 'grau' ? '<p class="lc-dica">A âncora, a frase e os poderes ficam na tela Escolhas.</p>' : '') + onde + (c ? gaveta('e' + e.id, 'Ler ' + esc(c.nome) + (c.pre && c.pre !== 'Nenhum.' ? '<small> Pede: ' + esc(c.pre) + '</small>' : ''), c.h) : ''); }).join('');
         if (R.vistas(h).some(v => v.classe === 'andarilho-do-vazio' && v.nivel >= 21 && R.sub(v)?.ancora === 'con')) s += '<label class="lc-campo"><span>Ascensão Épica: +4 em Constituição e em</span>' + sel('ascensao', h.ascensao, ATR.filter(a => a !== 'con').map(a => [a, NOME[a]]), 'Escolha') + '</label>';
@@ -1909,6 +2185,8 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
       const abas = [['paginas', 'Páginas'], ['imagens', 'Imagens'], ['papel', 'Papel e cor'], ['ajustes', 'Ajustes']];
       const faltas = pendencias();
       return '<h2>' + esc(h.nome.trim() || 'Sua ficha') + '</h2><p class="lc-dica">' + (op.levar ? 'Leve para a mesa da oficina ou monte aqui do seu jeito.' : 'Baixe agora ou monte do seu jeito. No PDF dá para escrever e marcar.') + '</p>' + (op.levar ? '<div class="lc-linha"><button type="button" class="lc-bt forte" data-a="levar">Levar para a oficina</button></div>' : '<div class="lc-linha"><button type="button" class="lc-bt forte" data-a="pdf">Baixar o PDF</button><button type="button" class="lc-bt" data-a="imprimir">Imprimir</button></div>') +
+        '<div class="lc-subir lc-linha">' + (h.nivel >= 25 ? '<p>O nível 25 é o topo.</p>' : h.classe ? '<button type="button" class="lc-bt forte" data-a="subirNivel">Subir de nível</button>' : '') +
+        (ultimoNivel ? '<button type="button" class="lc-link" data-a="desfazerNivel">Desfazer o último nível</button>' : '') + '</div>' +
         (faltas.length ? '<section class="lc-faltam" aria-labelledby="lc-pendencias"><h3 id="lc-pendencias">Antes de jogar</h3><ul>' +
           faltas.map(({ texto }, i) => '<li><button type="button" class="lc-link" data-a="pendencia" data-v="' + i + '">' + esc(texto) + '</button></li>').join('') + '</ul></section>' : '') +
         '<div class="lc-monta"><div class="lc-ver"><div class="lc-vira"><button type="button" class="lc-bt" data-a="folhear" data-v="-1" aria-label="Folha anterior">‹</button><span class="lc-qual" role="status"></span><button type="button" class="lc-bt" data-a="folhear" data-v="1" aria-label="Próxima folha">›</button></div>' +
@@ -1979,7 +2257,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     return '<h3>O que este caminho dá</h3>' + poderes('s' + k, cedo) + (tarde.length ? gaveta('tarde' + k, '<small>Mais tarde, do nível ' + tarde[0].n + ' em diante</small>', poderes('t' + k, tarde)) : ''); };
   const falta = (k, t) => abre(t, 'Escolha primeiro a sua classe.') + '<button type="button" class="lc-bt forte" data-a="passo" data-v="classe">Escolher a classe</button>';
   /* o segundo Predileto sai da lista das suas classes */
-  const segundos = () => { const l = [...new Set(R.vistas(h).flatMap(v => R.predLista(v)))]; return l.length > 1 ? l : ATR; };
+  const segPred = () => segundos(R, h);
   const estrela = (c, s) => semAcento(s.nome).endsWith(semAcento(c.estrela)) ? 1 : 0;
   const livres = p => '<div class="lc-linha">' + p.livre.map(n => '<label class="lc-campo curto"><span>+' + n + ' do povo em</span>' + sel('mais.m' + n, h.mais['m' + n], ATR.filter(a => !p.mais[a] && !p.livre.some(o => o !== n && h.mais['m' + o] === a)).map(a => [a, NOME[a]]), 'Escolha') + '</label>').join('') + '</div>';
   function bonusPovo(p, sugerir = false) {
@@ -2003,11 +2281,11 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   const qtd = (k, i, q) => '<span class="lc-qtd"><button type="button" data-a="qtd" data-v="' + k + ':' + i + ':-1" aria-label="Menos um">−</button><b>' + (q || 1) + '</b><button type="button" data-a="qtd" data-v="' + k + ':' + i + ':1" aria-label="Mais um">+</button></span>';
 
   /* a conjuração de cada classe, com o lugar onde as magias dela ficam guardadas */
-  const conjuros = () => r.magia ? (r.magia.varias || [r.magia]).map(m => ({ ...m, H: casaDe(m.k), pre: m.k == null ? '' : m.k + '@' })) : [];
+  const conjuros = () => conjurosDe(r).map(m => ({ ...m, H: casaDe(m.k), pre: m.k == null ? '' : m.k + '@' }));
   const minhasDe = m => [...m.H.truques, ...m.sempre, ...m.H.magias, ...m.H.grimorio].filter((x, i, l) => R.magias[x] && l.indexOf(x) === i);
   function umaClasse(m) {
     const F = raiz.LunFolha, h = m.H, minhas = minhasDe(m);
-    const ler = x => { const M = R.magias[x]; return '<div class="lc-feitico">' + icone(F.magiaDe(M)) + gaveta('g' + m.pre + x, esc(x) + (h.grimorio.includes(x) ? ' <small>só no grimório</small>' : m.sempre.includes(x) ? ' <small>sempre pronta</small>' : ''), '<p class="lc-dica">' + esc(M.cab) + '</p>' + M.h) + '</div>'; };
+    const ler = x => { const M = R.magias[x]; return '<div class="lc-feitico">' + icone(F.magiaDe(M)) + gaveta('g' + m.pre + x, esc(x) + (h.grimorio.includes(x) && !h.magias.includes(x) ? ' <small>só no grimório</small>' : m.sempre.includes(x) ? ' <small>sempre pronta</small>' : ''), '<p class="lc-dica">' + esc(M.cab) + '</p>' + M.h) + '</div>'; };
     const t = minhas.filter(x => !R.magias[x].c), g = minhas.filter(x => R.magias[x].c), pm = r.magia.pm || m.pm; let s = '';
     if (t.length) s += '<h3>Truques</h3><p class="lc-dica">São de graça. Use quantas vezes quiser.</p>' + t.map(ler).join('');
     if (g.length) s += '<h3>Magias</h3><p class="lc-dica">' + (m.espacos && !m.pm ? 'Cada uma gasta um espaço. Você tem ' + m.espacos + '.' : pm ? 'Cada uma gasta PM, os Pontos de Magia. Você tem ' + pm + ' e eles voltam no descanso longo.' : 'Leia no seu poder como usar.') + '</p>' + g.map(ler).join('');
@@ -2025,7 +2303,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
       if (!k && !m.truques && m.truques !== null) continue;
       const l = R.opcoesMagia(m, k), chosen = l.filter(x => h.truques.includes(x) || h.magias.includes(x) || h.grimorio.includes(x)); if (!l.length) continue;
       const key = 'm' + m.pre + k; 
-      s += '<details class="lc-gaveta lc-circ" data-d="' + key + '"' + (abertos.has(key) ? ' open' : '') + '><summary>' + (k ? k + 'º círculo <small>' + (m.pm ? m.custo[k] + ' PM cada' : '') + '</small>' : 'Truques') + (chosen.length ? ' <small>' + chosen.length + ' escolhidas</small>' : '') + '</summary><div data-lista="magia">' + l.map(x => { const M = R.magias[x], on = k ? h.magias.includes(x) : h.truques.includes(x), g = h.grimorio.includes(x);
+      s += '<details class="lc-gaveta lc-circ" data-d="' + key + '"' + (abertos.has(key) ? ' open' : '') + '><summary>' + (k ? k + 'º círculo <small>' + (m.pm ? m.custo[k] + ' PM cada' : '') + '</small>' : 'Truques') + (chosen.length ? ' <small>' + chosen.length + ' escolhidas</small>' : '') + '</summary><div data-lista="magia">' + l.map(x => { const M = R.magias[x], on = k ? h.magias.includes(x) : h.truques.includes(x), g = !on && h.grimorio.includes(x);
         return '<div class="lc-magia"' + (q && !semAcento(x).includes(q) ? ' hidden' : '') + '><button type="button" class="lc-marca' + (g ? ' g' : '') + '" aria-pressed="' + (on || g) + '" data-a="magia" data-v="' + m.pre + k + ':' + esc(x) + '"' + (m.sempre.includes(x) ? ' disabled' : '') + ' aria-label="' + esc(x) + '"></button>' + gaveta('l' + m.pre + x, esc(x) + (g ? ' <small>só no grimório</small>' : ''), '<p class="lc-dica">' + esc(M.cab) + '</p>' + M.h) + '</div>'; }).join('') + '</div></details>';
     }
     return s;
@@ -2071,12 +2349,49 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     return lista.slice(0, 3);
   }
 
+  function refazNivel() {
+    const n = nivelando;
+    n.rascunho = subirNivel(R, h, n.classe, n.pedidos, n.antes);
+  }
+  const faltaAncora = () => nivelando.rascunho.escolhas.some(e => e.id === 'ancora' && !e.valor.trim());
+  function telaNivel(foco) {
+    const { classe, rascunho } = nivelando, { heroi, escolhas, antes, depois } = rascunho;
+    const classes = R.vistas(h), ganhos = ganhosNivel(antes, depois);
+    const ler = poderes('nivel-', ganhos.poderes);
+    const seletor = (id, nome, v, ops) => '<label class="lc-campo"><span>' + esc(nome) + '</span>' + sel(id, v, ops) + '</label>';
+    caixa.innerHTML = '<h2>Nível ' + heroi.nivel + '</h2><div class="lc-novidades">' +
+      (classes.length > 1 ? seletor('nivel-classe', 'Qual classe sobe?', classe, classes.map(v =>
+        [v.classe, R.cls[v.classe].nome + ' · nível ' + v.nivel + (v.classe === classe ? ', vai ao ' + (v.nivel + 1) : '')])) : '') +
+      '<h3>O que você ganhou</h3>' +
+      (ganhos.frases.length ? '<ul class="lc-ganhos">' + ganhos.frases.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' : '') + ler +
+      (escolhas.length ? '<h3>Escolha agora</h3><p>Você pode trocar as sugestões abaixo.</p>' + escolhas.map(e => {
+        if (!e.opcoes) return '<label class="lc-campo"><span>' + esc(e.nome) + '</span><input data-nivel-texto="' + esc(e.id) + '" value="' + esc(e.valor) + '"' + (e.id === 'ancora' ? ' required' : '') + '></label>' + (e.dica ? '<p>' + esc(e.dica) + '</p>' : '');
+        const atual = e.opcoes.find(o => o.valor === e.valor);
+        return '<div class="lc-escolha-nivel">' + seletor('nivel-' + e.id, e.nome, e.valor, e.opcoes.map(o => [o.valor, o.nome])) +
+          (e.dica ? '<p>' + esc(e.dica) + '</p>' : '') +
+          (atual.html ? gaveta('nivel-ler-' + e.id, 'Ler ' + esc(atual.nome), atual.html) : '') + '</div>';
+      }).join('') : '') + '</div>';
+    faixa(retrato(h) || artes.capa, h.nome.trim() || R.cls[classe].nome);
+    $('.lc-passos').innerHTML = '';
+    $('.lc-resumo').innerHTML = '';
+    $('.lc-pe').innerHTML = '<button type="button" class="lc-bt" data-a="nivelDesistir">Desistir</button><button type="button" class="lc-bt forte" data-a="nivelPronto"' + (faltaAncora() ? ' disabled' : '') + '>Pronto</button>';
+    if (foco) [...caixa.querySelectorAll('select')].find(e => e.dataset.k === foco[0])?.focus({ preventScroll: true });
+  }
+
   /* ---------- redesenho ---------- */
   function tela(foco) {
+    if (!nivelando) confereDesfazer();
     const lista = loja.lista.filter(x => x.id !== h?.id);
-    $('.lc-herois').innerHTML = (h ? '<button type="button" class="lc-bt" data-a="lista">Meus heróis</button><button type="button" class="lc-bt" data-a="salvar">Salvar<span>&nbsp;arquivo</span></button>' : '') + (op.fechar ? '<button type="button" class="lc-bt" data-a="fechar">Voltar à oficina</button>' : '') + (op.site && !h ? '<a class="lc-bt" href="' + op.site + '">Ler o livro</a>' : '');
+    $('.lc-herois').innerHTML = (h && !nivelando ? '<button type="button" class="lc-bt" data-a="lista">Meus heróis</button><button type="button" class="lc-bt" data-a="salvar">Salvar<span>&nbsp;arquivo</span></button>' : '') + (op.fechar ? '<button type="button" class="lc-bt" data-a="fechar">Voltar à oficina</button>' : '') + (op.site && !h ? '<a class="lc-bt" href="' + op.site + '">Ler o livro</a>' : '');
     alvo.classList.toggle('lc-inicio', !h); alvo.classList.toggle('lc-folha', !!h && passo === 'ficha'); alvo.classList.toggle('lc-sem', !!h && !h.classe);
-    alvo.style.setProperty('--cor', h && (h.cor || CORES[F.rosto(h).classe]) || '#8a3b12');
+    alvo.classList.toggle('lc-subindo', !!nivelando);
+    alvo.style.setProperty('--cor', h && (h.cor || CORES[nivelando?.classe || F.rosto(h).classe]) || '#8a3b12');
+    if (nivelando) {
+      alvo.classList.add('lc-compacta');
+      telaNivel(foco);
+      marcar();
+      return;
+    }
     if (!h) {
       alvo.classList.remove('lc-compacta');
       $('.lc-passos').innerHTML = ''; $('.lc-resumo').innerHTML = ''; $('.lc-pe').innerHTML = '';
@@ -2131,11 +2446,15 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   }
   /* fica o que já estava e ainda vale; o que falta vem da sugestão */
   const soma = (tem, vale, nova, q) => [...new Set([...tem.filter(x => vale.includes(x)), ...nova])].slice(0, q);
-  /* o Voltar do celular e do navegador volta um passo. Só no site: na Oficina o criador é uma janela */
+  /* Na Oficina, só a prévia do nível precisa de uma entrada própria no histórico. */
   let onde = null, voltando = false;
   function marcar() {
-    if (!op.site) return;
+    if (!op.site && passo !== 'nivel' && onde?.lc !== 'nivel') return;
     const eu = { lc: h ? passo : 'inicio', id: h?.id || '' }, igual = (a, b) => a && b && a.lc === b.lc && a.id === b.id;
+    if (!op.site && onde?.lc !== 'nivel' && nivelando) {
+      onde = { lc: 'ficha', id: h.id };
+      try { history.replaceState({ ...history.state, ...onde }, ''); } catch {}
+    }
     if (igual(onde, eu)) return;
     try {
       if (!onde || voltando) history.replaceState(eu, '');
@@ -2144,8 +2463,20 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     } catch {}
     onde = eu;
   }
-  if (op.site) raiz.addEventListener('popstate', e => {
-    const q = e.state; if (!q?.lc || onde && q.lc === onde.lc && q.id === onde.id) return;
+  raiz.addEventListener('popstate', e => {
+    let q = e.state;
+    if (!op.site && !nivelando && q?.lc !== 'nivel') return;
+    const desistiu = nivelando && q?.lc !== 'nivel';
+    if (desistiu) {
+      nivelando = null;
+      passo = 'ficha';
+      if (!q?.lc) q = { lc: 'ficha', id: h.id };
+    }
+    if (q?.lc === 'nivel' && !nivelando) {
+      q = { ...q, lc: 'ficha' };
+      try { history.replaceState(q, ''); } catch {}
+    }
+    if (!q?.lc || onde && q.lc === onde.lc && q.id === onde.id) return;
     const d = $('.lc-termo'); if (d.open) d.close();
     onde = { lc: q.lc, id: q.id }; retorno = destino = ''; mapa = false;
     const x = q.id && (h?.id === q.id ? h : loja.lista.find(x => x.id === q.id));
@@ -2153,6 +2484,17 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     if (x && x !== h) { h = normal(x); parada = !!h.classe; folhas = null; }
     if (x) { passo = q.lc; gravar(); } else onde = { lc: 'inicio', id: '' };
     voltando = true; tela(); voltando = false; raiz.scrollTo(0, 0);
+    if (desistiu) caixa.querySelector('[data-a="subirNivel"]')?.focus({ preventScroll: true });
+  });
+  raiz.addEventListener('pagehide', () => {
+    voltarNivelAoReabrir = !!(nivelando || ultimoNivel);
+    if (nivelando) passo = 'ficha';
+    nivelando = ultimoNivel = null;
+  });
+  raiz.addEventListener('pageshow', e => {
+    if (!e.persisted || !voltarNivelAoReabrir) return;
+    voltarNivelAoReabrir = false;
+    tela();
   });
   /* Preenche sozinho tudo o que a pessoa ainda não mexeu. */
   function completar() {
@@ -2162,7 +2504,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
       if (A.base === 0 && !R.predLista(h).includes(h.pred)) h.pred = R.predLista(h)[0] || '';
     }
     if (A.sub) for (const x of h.outras) if (!x.sub) { const q = R.cls[x.classe]; x.sub = (q.subs.find(s => estrela(q, s)) || q.subs[0]).id; }
-    if (A.base) { sugerir(); if (h.nivel >= 10 && !h.pred2) h.pred2 = segundos().find(a => a !== h.pred) || ''; }
+    if (A.base) { sugerir(); if (h.nivel >= 10 && !h.pred2) h.pred2 = segPred().find(a => a !== h.pred) || ''; }
     if (h.classe === 'avatar' && !h.resEsc?.length) h.resEsc = ['con', 'sab']; if (h.classe === 'andarilho-do-vazio' && h.sub === 'receptaculo' && !h.resEsc?.length) h.resEsc = ['sab'];
     if (A.evol && h.classe === 'andarilho-do-vazio' && R.sub(h)?.ancora === 'con') h.ascensao ||= 'des';
     /* cada ponto entra como entraria naquele nível: assim, subir de nível só soma */
@@ -2253,7 +2595,6 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   }
   const sugerir = () => distribuir(R, h);
   /* sem lista no livro, pega as que servem em qualquer aventura e completa pela ordem */
-  const BOAS = ['Faísca Teimosa', 'Mãozinha', 'Luz de Casa', 'Ponto de Costura', 'Roupa de Retalho', 'Porta Fechada', 'Purpurina', 'Faro de Magia', 'Graça à Mesa', 'Vai Buscar!', 'Sono Falador', 'Amizade Inventada', 'Cama de Gato', 'Deve Ser o Vento', 'Fogueira do Exílio', 'Pedágio', 'Sem os Pés no Chão', 'Hora Emprestada'];
   function pegaBoas(m) {
     const h = m.H, peso = x => { const i = BOAS.indexOf(x); return i < 0 ? 99 : i; }, de = k => R.opcoesMagia(m, k).filter(x => !m.sempre.includes(x)).sort((a, b) => peso(a) - peso(b));
     const vale = l => l.filter(x => R.magias[x] && !m.sempre.includes(x)), l = Array.from({ length: m.circ }, (_, i) => de(i + 1)), todas = l.flat();
@@ -2339,7 +2680,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
     ouro: v => { const [n, f] = v.split('d').map(Number); let t = 0; for (let i = 0; i < n; i++) t += dado(f); h.ouroDado = t; h.ouro = h.nivel === 1 ? Math.min(35, (r.ante?.po || 0) + t) : (r.ante?.po || 0) + t; diz('Saiu ' + t + ' em ' + v + '.'); },
     primeiras: pegaPrimeiras,
     magia: v => { const a = v.match(/^(\d+)@/), i = v.indexOf(':'), k = +v.slice(a ? a[0].length : 0, i), n = v.slice(i + 1), m = conjuros().find(q => q.pre === (a?.[0] || '')), h = m.H; if (!k) { alterna(h.truques, n); if (m.truques != null && h.truques.length > m.truques) diz('São ' + m.truques + ' truques neste nível.'); }
-      else if (m.grim && h.magias.includes(n)) { alterna(h.magias, n); h.grimorio.push(n); } else if (h.grimorio.includes(n)) alterna(h.grimorio, n); else alterna(h.magias, n); },
+      else if (m.grim && h.magias.includes(n)) { alterna(h.magias, n); if (!h.grimorio.includes(n)) h.grimorio.push(n); } else if (h.grimorio.includes(n)) alterna(h.grimorio, n); else alterna(h.magias, n); },
     divida: () => { const n = dado(20); aviso = n + '. ' + C.dividas[n - 1]; },
     foto: v => { if (v) lugar = v; $('.lc-img').click(); return 'nada'; }, fora: v => alterna(h.fora, v),
     maisPoder: () => { h.poderes.push({ nome: '', t: '' }); }, tiraPoder: v => { h.poderes.splice(+v, 1); },
@@ -2371,9 +2712,57 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   }
   const troca = (k, v) => { const p = k.split('.'); let o = h; while (p.length > 1) o = o[p.shift()]; o[p[0]] = v; };
 
+  function topoNivel(acao) {
+    tela();
+    alvo.scrollIntoView({ block: 'start' });
+    if (op.rola) op.rola.scrollTop = 0; else raiz.scrollTo(0, 0);
+    (acao && caixa.querySelector('[data-a="' + acao + '"]') || $('.lc-tit h2'))?.focus({ preventScroll: true });
+  }
   alvo.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b || !alvo.contains(b) || b.disabled) return;
     const a = b.dataset.a, v = b.dataset.v ?? ''; if (a !== 'apagar') apagar = false;
+    if (a === 'subirNivel' && passo === 'ficha' && h.classe && h.nivel < 25) {
+      gravarAgora();
+      const pedidos = Object.create(null);
+      nivelando = { classe: h.classe, pedidos, porClasse: new Map([[h.classe, pedidos]]), antes: R.calc(h) };
+      passo = 'nivel';
+      refazNivel();
+      topoNivel();
+      return;
+    }
+    if (nivelando && ['nivelPronto', 'nivelDesistir', 'fechar'].includes(a)) {
+      const pronto = a === 'nivelPronto';
+      if (pronto) {
+        refazNivel();
+        if (faltaAncora()) return;
+        const n = nivelando.rascunho;
+        h = n.heroi;
+        ultimoNivel = { anterior: n.desistir(), salvo: JSON.stringify(h) };
+        parada = true;
+      }
+      nivelando = null;
+      passo = 'ficha';
+      const guardou = pronto && gravarAgora();
+      topoNivel(pronto ? '' : 'subirNivel');
+      if (a === 'fechar') { ultimoNivel = null; op.fechar(); }
+      if (guardou) diz('Nível ' + h.nivel + ' guardado.');
+      return;
+    }
+    if (nivelando && !['termo', 'fechaTermo'].includes(a)) return;
+    if (a === 'desfazerNivel') {
+      confereDesfazer();
+      if (!ultimoNivel) return;
+      h = ultimoNivel.anterior;
+      ultimoNivel = null;
+      const guardou = gravarAgora();
+      topoNivel('subirNivel');
+      if (guardou) diz('Sua ficha voltou ao nível ' + h.nivel + '.');
+      return;
+    }
+    if (['fechar', 'levar'].includes(a)) {
+      ultimoNivel = null;
+      $('[data-a="desfazerNivel"]')?.remove();
+    }
     const f = ACOES[a](v); if (f === 'nada') return;
     if (/^(classe|sub|subDe|tiraClasse|povo|ante|sugerir|kit|primeiras)$/.test(a)) parada = false;
     meu(DONO[a]); if (VOLTA[a]) h.auto[VOLTA[a]] = 1;
@@ -2393,7 +2782,18 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   });
   alvo.addEventListener('change', e => {
     const t = e.target, nivelAntes = h?.nivel;
-    if (t.matches('.lc-arq')) { const a = t.files[0]; t.value = ''; if (a) a.text().then(x => { const o = JSON.parse(x); if (o.lunaria !== 'ficha') throw 0; delete o.id; abrir(o, 'ficha'); }).catch(() => diz('Esse arquivo não é de uma ficha de Lunária.')); return; }
+    if (nivelando) {
+      if (t.dataset.k === 'nivel-classe') {
+        nivelando.classe = t.value;
+        if (!nivelando.porClasse.has(t.value)) nivelando.porClasse.set(t.value, Object.create(null));
+        nivelando.pedidos = nivelando.porClasse.get(t.value);
+      } else if (t.dataset.k?.startsWith('nivel-')) nivelando.pedidos[t.dataset.k.slice(6)] = t.value;
+      else return;
+      refazNivel();
+      tela([t.dataset.k, '']);
+      return;
+    }
+    if (t.matches('.lc-arq')) { const a = t.files[0]; t.value = ''; if (a) a.text().then(x => { if (nivelando) return; const o = JSON.parse(x); if (o.lunaria !== 'ficha') throw 0; delete o.id; abrir(o, 'ficha'); }).catch(() => diz('Esse arquivo não é de uma ficha de Lunária.')); return; }
     if (t.matches('.lc-img')) { const a = t.files[0]; t.value = ''; if (a) entra(a); return; }
     if (t.dataset.pg) { const k = t.dataset.pg; h.pag[k] = { junto: true, fora: false }[t.value] ?? (k === 'notas' ? +t.value : t.value); gravar(); tela(); return; }
     if (t.dataset.im) { gravar(); desenhar(); return; }
@@ -2418,6 +2818,13 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   });
   alvo.addEventListener('input', e => {
     const t = e.target;
+    if (nivelando) {
+      if (t.dataset.nivelTexto) {
+        nivelando.pedidos[t.dataset.nivelTexto] = t.value;
+        if (t.dataset.nivelTexto === 'ancora') $('[data-a="nivelPronto"]').disabled = !t.value.trim();
+      }
+      return;
+    }
     if (t.dataset.im) { muda({ [t.dataset.im]: +t.value }); return; }
     if (t.dataset.t) { troca(t.dataset.t, t.value); gravar(); resumo(); if (passo === 'ficha') { clearTimeout(alvo._d); alvo._d = setTimeout(() => { r = R.calc(h); desenhar(); }, 700); } }
     if (t.dataset.busca) { const q = semAcento(t.value); if (t.dataset.busca === 'povo') buscaPovo = t.value; else buscaMagia = t.value;
@@ -2429,8 +2836,11 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   const acha = k => Math.max(0, (folhas || []).findIndex((f, i) => ({ faixa: !i, recorte: !i, outras: i && f.querySelector('.lunFaixa .lunImg'), espelho: f.querySelector('.lunEspelho'), inteira: f.matches('.lunInteira') })[k]));
   function usa(k, u) { h.im[k] = { u }; vaiPara = k; if (k === 'inteira') h.pag.imagem = u !== 'nenhuma'; if (k === 'espelho' && u !== 'nenhuma') { h.pag.historia ||= true; h.partes.retrato = true; } }
   async function entra(f) {
+    const ficha = h;
     try {
-      const c = await reduz(f), k = 'f' + id(); h.fotos[k] = c; usa(lugar, 'minha:' + k); gravar(); tela();
+      const c = await reduz(f), k = 'f' + id();
+      if (nivelando || h !== ficha) return;
+      h.fotos[k] = c; usa(lugar, 'minha:' + k); gravar(); tela();
     } catch { diz('Não consegui abrir essa imagem.'); }
   }
   const temVazio = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 40) if (d[i] < 250) return true; return false; };
@@ -2440,7 +2850,9 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   async function reduz(f) { const u = URL.createObjectURL(f); try { const c = await tinta(u, 1300); return guarda(temVazio(c) ? await tinta(u, 900) : c); } finally { URL.revokeObjectURL(u); } }
   /* apaga o que for da cor da borda e estiver ligado a ela */
   async function semFundo(k) {
+    const ficha = h;
     const c = await tinta(h.fotos[k], 900), g = c.getContext('2d'), W = c.width, H = c.height, im = g.getImageData(0, 0, W, H), d = im.data, visto = new Uint8Array(W * H), fila = [];
+    if (nivelando || h !== ficha) return;
     const cantos = [0, W - 1, W * (H - 1), W * H - 1, W >> 1], perto = (p, q) => Math.abs(d[p * 4] - d[q * 4]) + Math.abs(d[p * 4 + 1] - d[q * 4 + 1]) + Math.abs(d[p * 4 + 2] - d[q * 4 + 2]);
     const cor = cantos.map(q => [d[q * 4], d[q * 4 + 1], d[q * 4 + 2]]), fundo = p => d[p * 4 + 3] < 20 || cor.some(q => Math.abs(d[p * 4] - q[0]) + Math.abs(d[p * 4 + 1] - q[1]) + Math.abs(d[p * 4 + 2] - q[2]) < 54);
     if (Math.max(...cantos.slice(1, 4).map(q => perto(0, q))) > 120) { diz('O fundo desta imagem não é liso. Use uma com fundo de uma cor só, ou já recortada.'); return; }
@@ -2467,5 +2879,5 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
   tela();
   return { R, abrir, atual: () => h };
 }
-raiz.LunCriador = { montar, distribuir, divisoes };
+raiz.LunCriador = { montar, distribuir, divisoes, subirNivel, ganhosNivel };
 })(typeof window === 'undefined' ? globalThis : window);

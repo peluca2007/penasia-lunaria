@@ -396,6 +396,27 @@ html[data-lc=escuro] .lc-passo :not(.lc-papel *).lunPeca .p{fill:#262229}html[da
 }
 
 .lc-pe .forte:only-child{margin-left:auto}
+
+.lc-subir{margin:12px 0 20px;align-items:center}
+.lc-subir:empty{display:none}
+.lc-subir p{margin:0}
+.lc .lc-subir .lc-link{min-height:44px;color:var(--t);text-decoration:underline;text-underline-offset:3px}
+.lc-subindo .lc-corpo{display:block}
+.lc-subindo .lc-resumo{display:none}
+.lc-novidades{max-width:670px;margin:0 auto;overflow-wrap:anywhere}
+.lc-novidades h3{margin:26px 0 12px}
+.lc-novidades .lc-ganhos{padding-inline-start:22px;margin-bottom:14px}
+.lc-ganhos li+li{margin-top:4px}
+.lc-novidades .lc-campo{max-width:100%}
+.lc-novidades :is(select,input){width:100%;min-width:0;min-height:44px;max-width:100%}
+.lc-escolha-nivel{padding:12px 0;border-bottom:1px solid var(--r)}
+.lc-escolha-nivel .lc-campo{margin-bottom:0}
+.lc-escolha-nivel p{margin:5px 0;color:var(--m)}
+.lc-escolha-nivel>.lc-gaveta{border-bottom:0}
+.lc-novidades .lc-texto{max-width:100%;overflow-x:auto}
+.lc-novidades table{table-layout:fixed;width:100%}
+.lc-novidades .lc-palavra{display:inline-block;min-height:44px;min-width:44px}
+@media print{.lc-subir{display:none!important}}
 /* Folha A4 de Lunária. Vale no site e dentro da Oficina de fichas. */
 article.lun{--ink:#1c1718;--text-ink:#1c1718;--heading-ink:#1c1718;--number-ink:#1c1718;--muted:#5b5350;--rule:#cfc6bb;--fundo:color-mix(in srgb,var(--lun) 30%,#100e14);--claro:color-mix(in srgb,var(--lun) 45%,#fff);--leve:color-mix(in srgb,var(--lun) 7%,#fff);
  --body-font:"Noto Sans","Segoe UI",sans-serif;--heading-font:"Barlow Semi Condensed",Bahnschrift,sans-serif;--number-font:"Barlow Semi Condensed",Bahnschrift,sans-serif;
