@@ -184,7 +184,14 @@ article a.cond{color:inherit;text-decoration:underline dotted;text-decoration-co
 @media(min-width:800px){#espia{margin:auto;border-radius:12px}}
 #espia h3{font-size:26px;margin:0 0 8px;color:var(--ac)}#espia p{margin:0 0 .8em}
 #espia .cx{display:flex;gap:10px;margin-top:14px}#espia .cx>*{flex:1;display:grid;place-items:center;min-height:46px;border:1px solid var(--fio);border-radius:8px;font:600 17px var(--tit);text-decoration:none;color:inherit}
+#espia :not(.cx)>a{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
 #espia .cx a{background:var(--ink);color:var(--bg)}
+#espia dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}#espia dt{color:var(--sub)}#espia dd{margin:0}#espia ul{padding-left:1.2em;margin:.3em 0 .8em}
+#baixa{margin:auto;width:min(460px,calc(100vw - 28px));padding:22px 22px 20px;border-radius:3px}
+#baixa h2{font:700 30px/1.05 var(--tit);margin:0 0 10px}#baixa p{margin:0 0 14px}#baixa .dica{font-size:15px;color:var(--sub)}
+#baixa button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:14px;min-height:54px;margin:0 0 10px;padding:8px 16px;border:1px solid var(--fio);border-radius:3px;font:600 18px/1.2 var(--tit);text-align:left}
+#baixa button small{font:400 15px "Noto Sans",sans-serif;color:var(--sub);white-space:nowrap}#baixa button.forte{background:var(--f);color:var(--claro);border-color:var(--f)}#baixa button.forte small{color:var(--claro2)}
+#baixa progress{width:100%;height:12px;accent-color:var(--ac);margin:0 0 8px}
 #rodape{position:fixed;z-index:15;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;pointer-events:none}
 #rodape>*{pointer-events:auto;position:static;translate:none}
 .livre #rodape{bottom:calc(66px + env(safe-area-inset-bottom))}
@@ -283,7 +290,7 @@ article .leg strong{font:700 1.25em var(--tit);color:var(--ink)}
 <nav id="indice" aria-label="Capítulos"></nav>
 <main>
 <section id="casa">
-<div class="faixao" id="heroi"><img class="arte" src="arte/lunaria-o-que-todo-mundo-sabe.webp" alt="" fetchpriority="high"><div class="dentro"><h1><img src="marca/lua.svg" alt="">LUNÁRIA</h1><div class="lgz"></div><p>Livro do Jogador<span id="ver"></span></p><p class="fr">Choveu trinta anos. O resto é o que boiou.</p><div id="acoes"><a class="bot" href="#comece-a-jogar">Começar a ler</a></div></div></div>
+<div class="faixao" id="heroi"><img class="arte" src="arte/lunaria-o-que-todo-mundo-sabe.webp" alt="" fetchpriority="high"><div class="dentro"><h1><img src="marca/lua.svg" alt="">LUNÁRIA</h1><div class="lgz"></div><p>Livro do Jogador<span id="ver"></span></p><p class="fr">Choveu trinta anos. O resto é o que boiou.</p><div id="acoes"><a class="bot" href="#comece-a-jogar">Começar a ler</a></div><button class="bot vaz" id="bBaixa" hidden>Ler sem internet</button></div></div>
 <div id="rapido"><div class="dentro"></div></div>
 <div class="dentro"><h2>Capítulos</h2><div id="caps"><p class="aviso">Abrindo o livro…</p></div></div>
 </section>
@@ -299,6 +306,7 @@ article .leg strong{font:700 1.25em var(--tit);color:var(--ink)}
 </div>
 <div id="rodape"><button id="voltar" hidden></button><a id="guia" href="#crie-em-8-passos" data-p="0" hidden>Passo a passo</a></div>
 <dialog id="espia" aria-label="Resumo"></dialog>
+<dialog id="baixa" aria-label="Ler sem internet"></dialog>
 <dialog id="busca" aria-label="Buscar no livro"><div class="cx"><input id="q" type="search" placeholder="Magia, classe, regra…" aria-label="Buscar no livro" autocomplete="off"><button id="fBusca">Fechar</button></div><div id="res"></div></dialog>
 <dialog id="lupa" aria-label="Página ampliada"><div class="cx"><button id="zM" aria-label="Diminuir">−</button><button id="zP" aria-label="Aumentar">+</button><button id="zA" aria-label="Página anterior">Anterior</button><button id="zN" aria-label="Próxima página">Próxima</button><button class="fecha" id="fLupa">Fechar</button></div><div id="mira"></div></dialog>
 <script>
@@ -399,7 +407,7 @@ function enche(el){
   const p=+el.dataset.n;if(el.dataset.ok)return;el.dataset.ok=1;
   const im=new Image();im.alt=`Página ${imp(p)}: ${I.secoes[secDe(p)]?.t||''}`;
   im.onload=()=>el.querySelector('.esp')?.remove();
-  im.onerror=()=>{if(el.dataset.ok)el.innerHTML='<div class="esp"><span>Não abriu.<br><button class="denovo">Tentar de novo</button></span></div>'};
+  im.onerror=()=>{if(el.dataset.ok)el.innerHTML=`<div class="esp"><span>${navigator.onLine?'Não abriu.':'Esta página não foi baixada.'}<br><button class="denovo">Tentar de novo</button></span></div>`};
   el.innerHTML=`<div class="esp">Página ${imp(p)}</div>`+pontos(p);im.src=imagem(p);el.prepend(im);
 }
 function pinta(){
@@ -519,12 +527,24 @@ const espia=$('espia');
 async function espiar(id,p){
   let t='',c='';
   try{
+    const doc=async()=>new DOMParser().parseFromString((await pega('s-'+I.secoes[ids[id][0]].id)).html,'text/html').getElementById(id);
+    const so=e=>{e.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));e.querySelectorAll('.selo,.fig,.dia').forEach(x=>x.remove());return e};
     if(id.startsWith('condicao-')){const o=(await pega('busca')).find(x=>x.i===id);t=o.t;c=`<p>${esc(o.x)}</p>`}
-    else{const d=new DOMParser().parseFromString((await pega('s-'+I.secoes[ids[id][0]].id)).html,'text/html').getElementById(id);
-      const m=d?.closest('.mg');if(!m)return false;t=d.textContent;d.remove();m.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));c=m.innerHTML}
+    else{const d=await doc(),m=d?.closest('.mg');if(!d)return false;
+      if(m){t=d.textContent;d.remove();c=so(m).innerHTML}
+      else if(d.tagName==='LI'){const s=d.querySelector('strong'),n=s.textContent.replace(/[.:]\s*$/,'').split(' · ');s.remove();t=n.pop();c=(n.length?`<p><b class="circ">${esc(n[0])}</b></p>`:'')+`<div>${so(d).innerHTML}</div>`}
+      else if(d.tagName==='TR'){const h=[...d.closest('table').querySelectorAll('th')].map(x=>x.textContent),l=[...so(d).cells];t=l[0].textContent;
+        c=l.length===2?`<p>${l[1].innerHTML}</p>`:'<dl>'+l.slice(1).map((x,i)=>`<dt>${esc(h[i+1]||'')}</dt><dd>${x.innerHTML}</dd>`).join('')+'</dl>'}
+      else{/* título: leva o texto até o próximo título; trecho grande abre na página */
+        const w=document.createElement('div');let n=0,e;t=d.textContent.replace(/\s*Preparar$/,'');
+        for(e=d.nextElementSibling;e&&!/^H[2-6]$/.test(e.tagName)&&!e.matches('section,nav');e=e.nextElementSibling){
+          if(e.querySelector('li[id^=poder-]'))return false; /* subclasse inteira: melhor ler na página */
+          const k=so(e.cloneNode(true));n+=k.textContent.length;w.append(k)}
+        /* título que só apresenta outros menores também abre na página */
+        if(n<20||n>1700||n<200&&e&&/^H/.test(e.tagName)&&e.tagName>d.tagName)return false;c=w.innerHTML}}
   }catch{return false}
   espia.innerHTML=`<h3>${esc(t)}</h3>${c}<div class="cx"><button>Fechar</button><a href="#${esc(id)}" data-p="${p}" data-ir="1">Abrir no livro</a></div>`;
-  espia.querySelector('button').onclick=()=>espia.close();
+  espia.querySelector('.cx button').onclick=()=>espia.close();
   if(!espia.open){espia.showModal();sobre.abre()}espia.scrollTop=0;return true;
 }
 espia.addEventListener('click',e=>{if(e.target===espia)espia.close()});
@@ -553,8 +573,9 @@ document.addEventListener('click',e=>{
       if(lupa.open)zp=0;sobre.tudo();
       vai({p,id:/^p-\d+$/.test(id)?'':id,volta:!dentro,modo:a.id==='guia'?'texto':undefined});
     };
-    const magia=ids[id]&&I.secoes[ids[id][0]].id==='grimorio'&&I.secoes[sec].id!=='grimorio';
-    if(!a.dataset.ir&&vista==='texto'&&(a.classList.contains('cond')||magia&&a.closest('#art')))espiar(id,p).then(ok=>ok||segue());
+    /* nome de regra no texto abre ali mesmo; listas de atalho e capítulos levam até a página */
+    const regra=ids[id]&&I.secoes[ids[id][0]].id!==id&&a.closest('#art,#espia')&&!a.closest('.atalhos,.chips,.linha')&&!/^\s*(página|p\.)\s*\d+/i.test(a.textContent);
+    if(!a.dataset.ir&&vista==='texto'&&regra)espiar(id,p).then(ok=>ok||segue());
     else segue();
     return;
   }
@@ -573,6 +594,60 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();passo(1)}
   if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();passo(-1)}
 });
+
+/* ---- ler sem internet ---- */
+const baixa=$('baixa'),mb=n=>n<1e6?'menos de 1 MB':Math.round(n/1e6)+' MB';let indo=null;
+const temCache='caches'in window&&'serviceWorker'in navigator&&/^https?:$/.test(location.protocol);
+const noTipo=(k,tipo,x)=>tipo==='tudo'||!k.startsWith('pag/')||x[2];
+const lista=async()=>{const r=await fetch('data/arquivos.json?baixar=1&v='+I.v,{cache:'no-cache'});if(!r.ok)throw Error('rede');return r.json()};
+const guardada=async()=>{const r=await(await caches.open('lunaria-baixado')).match('data/arquivos.json');return r?r.json():null};
+/* quanto falta baixar: pula o que já está guardado com o mesmo conteúdo */
+async function falta(tipo){
+  const novo=await lista(),c=await caches.open('lunaria-baixado'),velho=await guardada(),pelo={},tem=new Set((await c.keys()).map(r=>r.url));
+  const url=(k,v)=>new URL(k+'?v='+v,document.baseURI).href;
+  if(velho)for(const k in velho.a)if(tem.has(url(k,velho.v)))pelo[velho.a[k][1]]=url(k,velho.v);
+  const f=[];let bytes=0,total=0;
+  for(const k in novo)if(noTipo(k,tipo,novo[k])){total+=novo[k][0];const u=url(k,I.v);if(tem.has(u))continue;const de=pelo[novo[k][1]];f.push({k,u,de,n:novo[k][0]});if(!de)bytes+=novo[k][0]}
+  return{novo,f,bytes,total};
+}
+async function baixar(tipo){
+  const c=await caches.open('lunaria-baixado'),q=await falta(tipo),fila=[...q.f];let feito=0,parou=false;const tot=q.bytes||1;
+  indo={parar:()=>parou=true};navigator.storage?.persist?.().catch(()=>{});
+  baixa.innerHTML='<h2>Baixando o livro</h2><progress max="1" value="0"></progress><p id="bxN">Começando…</p><p class="dica">Deixe esta tela aberta até terminar.</p><button id="bxP">Parar</button>';$('bxP').onclick=()=>parou=true;
+  let erro=null;
+  const um=async()=>{for(let x;!parou&&!erro&&(x=fila.shift());)try{
+      let r=x.de&&await c.match(x.de);
+      if(!r){r=await fetch(x.k+'?baixar=1&v='+I.v,{cache:'no-store'});if(!r.ok)throw Error('rede');feito+=x.n}
+      await c.put(x.u,r);
+      if($('bxN')){baixa.querySelector('progress').value=Math.min(1,feito/tot);$('bxN').textContent=`${Math.round(feito/1e6)} de ${mb(tot)}`}
+    }catch(e){erro=e}};
+  await Promise.all([1,2,3,4,5,6].map(um));
+  if(!erro&&!parou)try{
+    /* só agora a versão nova vira a oficial; antes disso, a antiga continua inteira */
+    for(const m of ['marca/lua.svg','marca/icone.svg','marca/borda.webp','marca/mancha.webp','marca/barlow-600.woff2','marca/barlow-700.woff2','marca/noto-400-normal.woff2','marca/noto-700-normal.woff2','marca/noto-400-italic.woff2'])if(!await caches.match(m)){const r=await fetch(m+'?baixar=1');if(r.ok)await(await caches.open('lunaria-marca')).put(m,r)}
+    for(const[u,k]of[['./','./'],['index.html','index.html'],['data/indice.json','data/indice.json']]){const r=await fetch(u+'?baixar=1',{cache:'no-cache'});if(!r.ok)throw Error('rede');await c.put(k,r)}
+    await c.put('data/arquivos.json',new Response(JSON.stringify({v:I.v,a:Object.fromEntries(Object.entries(q.novo).filter(([k,x])=>noTipo(k,tipo,x)))})));
+    for(const r of await c.keys()){const v=new URL(r.url).searchParams.get('v');if(v&&v!==I.v)await c.delete(r)}
+    salva({off:{v:I.v,num:I.num,tipo,n:q.total}});
+  }catch(e){erro=e}
+  indo=null;estado();mostraBaixa(erro?(erro.name==='QuotaExceededError'?'Faltou espaço no aparelho. Libere espaço e toque de novo.':'A internet caiu. O que já baixou ficou guardado: toque de novo para continuar.'):parou?'Você parou. O que já baixou ficou guardado: toque de novo para continuar.':'');
+}
+async function mostraBaixa(aviso){
+  const o=G.off,ap='<button id="bxA">Apagar o que baixei</button>',fe='<button id="bxF">Fechar</button>',iphone=/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone;
+  const av=aviso?`<p><strong>${esc(aviso)}</strong></p>`:'';let h='';
+  if(!navigator.onLine&&!o)h='<p>Você está sem internet. Volte aqui quando tiver, para baixar o livro.</p>';
+  else if(o&&o.v===I.v)h=`<p>A versão ${esc(o.num)} está neste aparelho e abre sem internet (${mb(o.n)}).</p>`+(o.tipo==='texto'?'<button id="bxT"><span>Baixar também as páginas do livro</span><small></small></button>':'')+ap;
+  else if(o&&!navigator.onLine)h=`<p>A versão ${esc(o.num)} está neste aparelho e abre sem internet.</p>`+ap;
+  else if(o)h=`<p>Saiu a versão ${esc(I.num)}. Neste aparelho está a ${esc(o.num)}.</p><button id="bxU" class="forte"><span>Atualizar o livro baixado</span><small></small></button>`+ap;
+  else h=`<p>Baixe uma vez e leia na mesa, mesmo sem sinal.</p><button id="bxX" class="forte"><span>Só o texto, com as artes</span><small></small></button><button id="bxT"><span>Tudo, com as páginas do livro</span><small></small></button>${iphone?'<p class="dica">No iPhone, toque em Compartilhar e em Adicionar à Tela de Início. Depois abra o site por lá e baixe.</p>':''}`;
+  baixa.innerHTML='<h2>Ler sem internet</h2>'+av+h+fe;$('bxF').onclick=()=>baixa.close();
+  if($('bxA'))$('bxA').onclick=async()=>{await caches.delete('lunaria-baixado');salva({off:null});estado();mostraBaixa('Apagado.')};
+  for(const[i,t]of[['bxX','texto'],['bxT','tudo'],['bxU',o?.tipo]]){const b=$(i);if(!b)continue;b.onclick=()=>{b.disabled=true;return baixar(t).catch(()=>{indo=null;mostraBaixa('A internet caiu. Toque de novo para continuar.')})};
+    falta(t).then(q=>{b.querySelector('small').textContent=mb(q.bytes)}).catch(()=>{})}
+}
+function estado(){const b=$('bBaixa');b.hidden=!temCache;const o=G.off;b.textContent=!o?'Ler sem internet':o.v===I.v||!navigator.onLine?'Baixado neste aparelho':`Atualizar para a ${I.num}`}
+$('bBaixa').onclick=()=>{if(!indo)mostraBaixa();baixa.showModal();sobre.abre()};
+baixa.addEventListener('click',e=>{if(e.target===baixa)baixa.close()});baixa.addEventListener('close',()=>sobre.fecha());
 
 /* ---- busca ---- */
 const TR={};for(let i=192;i<384;i++){const c=String.fromCharCode(i);TR[c]=c.normalize('NFD')[0]}
@@ -665,7 +740,7 @@ async function parte(){
   fetch('ficha/index.html',{method:'HEAD'}).then(r=>{if(!r.ok)return;
     document.querySelector('#rapido .dentro').insertAdjacentHTML('afterbegin','<a href="ficha/"><div class="placa" style="--f:#0f2a30"><img class="lua" alt="" src="marca/lua.svg"><b>Criar ficha</b></div></a>');
     $('indice').querySelector('.faixa').insertAdjacentHTML('afterend','<a class="ficha" href="ficha/">Criar ficha</a>')}).catch(()=>{});
-  meuHash='\0';rota();
+  estado();meuHash='\0';rota();
   if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
   const d=H?.data;if(d?.b&&d.q){$('q').value=d.q;abreBusca()}
 }
