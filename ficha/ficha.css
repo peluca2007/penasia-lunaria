@@ -820,3 +820,8 @@ article.lun .lunNoEspelho~.lunPeca{position:relative;z-index:1}
 /* sobrou uma pontinha? as folhas de texto apertam um pouco e poupam um papel */
 article.lun.lunAperta .lunPoder,article.lun.lunAperta .lunBloco{font-size:8.1pt;line-height:1.29;margin-bottom:1.7mm}
 article.lun.lunAperta .lunPoder h3{font-size:11pt}
+/* Golpes em Dupla numa folha só */
+article.lun.lunMiudo .lunPasso{padding-left:14mm;min-height:11mm;margin-bottom:3.4mm}
+article.lun.lunMiudo .lunPasso>.lunPeca{width:10.5mm;height:10.5mm}
+article.lun.lunMiudo .lunPasso h3{font-size:12.5pt}
+article.lun.lunMiudo .lunPasso :is(p,li){font-size:9pt;line-height:1.36}

@@ -947,7 +947,7 @@ function criar(C) {
   function conferir(h, r) {
     const [, lp] = r.limites = limites(h.nivel);
     /* golpes em dupla: os seis de todos, os do par das suas classes e os raros que o grupo ganhou */
-    if (C.golpes) { const ids = vistas(h).map(v => v.classe); r.golpes = { gerais: C.golpes.gerais, pares: C.golpes.pares.filter(g => g.c.some(c => ids.includes(c))).map(g => ({ ...g, com: (g.c.filter(c => !ids.includes(c)).length ? g.c.filter(c => !ids.includes(c)) : g.c).map(c => cls[c].nome) })), raros: C.golpes.raros.filter(g => h.raros?.includes(g.nome)), irmao: r.poderes.some(p => p.nome === 'É Seu!') }; }
+    if (C.golpes) { const ids = vistas(h).map(v => v.classe); r.golpes = { gerais: C.golpes.gerais, combos: C.golpes.combos, pares: C.golpes.pares.filter(g => g.c.some(c => ids.includes(c))).map(g => ({ ...g, com: (g.c.filter(c => !ids.includes(c)).length ? g.c.filter(c => !ids.includes(c)) : g.c).map(c => cls[c].nome) })), raros: C.golpes.raros.filter(g => h.raros?.includes(g.nome)), irmao: r.poderes.some(p => p.nome === 'É Seu!') }; }
     r.teto = Object.fromEntries(ATR.map(a => [a, teto(h, a)]));
     r.saldo = ATR.reduce((s, a) => s + 9 - h.base[a], 0);
     for (const a of ATR) {
@@ -1444,8 +1444,11 @@ function desenhar(R, h, destino, op = {}) {
       const [s1, s2] = g.querySelector('.lunFluxo').children, fim = () => { const x = [...s1.children, ...s2.children].map(n => alturaEm(n, g) + n.offsetHeight); return Math.max(...x); };
       l.forEach(x => s1.append(el('<div class="lunPoder lunPasso">' + peca(D, x.d) + '<h3>' + x.t + '</h3>' + x.h + '</div>')));
       equilibrar(g);
+      /* faltou pouco para caber numa folha só? A letra diminui um tiquinho */
+      const teto = limite(g) - 14;
+      if (fim() > teto) { g.classList.add('lunMiudo'); equilibrar(g); if (fim() > teto) { g.classList.remove('lunMiudo'); equilibrar(g); } }
       /* muitas classes ou muitos golpes raros: o que não couber vai para outra folha */
-      while (l.length > 1 && fim() > limite(g)) { resto.unshift(l.pop()); const u = [...s2.children].pop() || [...s1.children].pop(); u.remove(); equilibrar(g); }
+      while (l.length > 1 && fim() > teto) { resto.unshift(l.pop()); const u = [...s2.children].pop() || [...s1.children].pop(); u.remove(); equilibrar(g); }
       l = resto; resto = [];
     }
   }
@@ -1473,7 +1476,10 @@ function golpesEmDupla(r) {
       { d: 's/raio', t: 'Os limites', h: '<ul><li>Você dá o segundo golpe ' + (g.irmao ? 'até 3 vezes' : '1 vez') + ' por luta.</li><li>Cada golpe da lista sai 1 vez por luta, para o grupo todo.</li><li>Os d6 não dobram no crítico.</li></ul>' },
       { d: 's/estrela', t: 'Escolham um destes', h: '<ul>' + g.gerais.map(x => li(x)).join('') + '</ul>' },
       ...parte5(g.pares).map((l, i) => ({ d: 's/coracao', t: i ? 'Mais Golpes do Par' : 'Ou o Golpe do Par', h: (i ? '' : '<p>Só se o amigo for da classe certa.</p>') + '<ul>' + l.map(x => li(x, x.com.join(' ou '))).join('') + '</ul>' })),
-      ...parte5(g.raros).map((l, i) => ({ d: 's/lacre', t: i ? 'Mais golpes raros' : 'Ou um golpe raro do grupo', h: '<ul>' + l.map(x => '<li><b>' + esc(x.nome) + ':</b> <em>Precisa: ' + esc(x.pede) + '</em> ' + x.t + '</li>').join('') + '</ul>' }))] };
+      ...parte5(g.raros).map((l, i) => ({ d: 's/lacre', t: i ? 'Mais golpes raros' : 'Ou um golpe raro do grupo', h: '<ul>' + l.map(x => '<li><b>' + esc(x.nome) + ':</b> <em>Precisa: ' + esc(x.pede) + '</em> ' + x.t + '</li>').join('') + '</ul>' })),
+      ...(g.combos ? [
+        { d: 's/mesa', t: 'A mesa inteira', h: '<p>A dupla acertou? Quem mais ferir o mesmo inimigo antes do próximo turno de quem gritou também soma: você, <b>' + r.pb + 'd6</b>.</p><ul><li>Cada um gasta a Reação e 1 Dado de Vida e diz uma palavra do nome do golpe.</li><li>1 vez por descanso longo, para o grupo. Não gasta o seu segundo golpe da luta.</li></ul>' },
+        { d: 'r/elo', solto: 1, t: 'Uma coisa puxa a outra', h: '<p>Um herói deixa o inimigo assim, e outro aproveita até o fim do próximo turno do primeiro. Não custa nada. 1 vez por rodada, para o grupo. Vale o maior PB dos dois, sem dobrar no crítico.</p><ul>' + g.combos.map(([a, b, c]) => '<li><b>' + a + ' + ' + b + ':</b> ' + c + '</li>').join('') + '</ul>' }] : [])] };
 
 }
 function guia(h, r) {
@@ -2446,7 +2452,7 @@ return abre('Como chamam você?', 'Só o nome já basta. O resto pode ficar em b
         (zoom ? '<p class="lc-dica">Deslize para os lados ou use as setas na folha ampliada.</p>' : '') +
         '<div id="lc-leitura" class="lc-previa' + (zoom ? ' zoom" tabindex="0' : '') + '" role="region" aria-label="' + (zoom ? 'Folha ampliada' : 'Prévia da folha') + '"><div class="lc-papel lunPaginas"></div></div></div>' +
         '<div class="lc-mexe"><div class="lc-abas" role="group" aria-label="Montar a ficha">' + abas.map(([k, n]) => '<button type="button" data-a="aba" data-v="' + k + '" aria-pressed="' + (aba === k) + '">' + n + '</button>').join('') + '</div>' + ABAS[aba]() + '</div></div>' +
-        '<h3>Nunca jogou? Comece por aqui</h3>' + [...F.guia(h, r), ...F.golpesEmDupla(r).folha.map(x => ({ ...x, t: 'Golpe em dupla: ' + x.t.toLowerCase().replace('golpe do par', 'Golpe do Par') }))].map(x => gaveta('guia' + x.t, x.t, x.h)).join('');
+        '<h3>Nunca jogou? Comece por aqui</h3>' + [...F.guia(h, r), ...F.golpesEmDupla(r).folha.map(x => x.solto ? x : ({ ...x, t: 'Golpe em dupla: ' + x.t.toLowerCase().replace('golpe do par', 'Golpe do Par') }))].map(x => gaveta('guia' + x.t, x.t, x.h)).join('');
     },
   };
   /* ---------- montar a ficha: páginas, imagens, papel e ajustes ---------- */
