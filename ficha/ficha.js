@@ -16,7 +16,6 @@ const numero = n => String(Math.round(n * 100) / 100).replace('.', ',');
 const HERDA = {
   paladino: ['guerreiro', ['Estilo de Luta', 'Ataque Extra', 'Veterano de Guerra']],
   patrulheiro: ['ladino', ['Especialização', 'Gíria dos Canais', 'Evasão', 'Malandragem']],
-  feiticeiro: ['mago', ['Primeira Faísca', 'Casca da Trama', 'Fio Afiado']],
 };
 const PM_CHEIO = [4, 6, 10, 12, 18, 20, 22, 24, 30, 36, 50, 56, 60, 70, 74, 78, 82, 90, 96, 100, 106, 110, 116, 122, 130];
 const PM_TERCO = [0, 0, 4, 4, 6, 6, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42];
